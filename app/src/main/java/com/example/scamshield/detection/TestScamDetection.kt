@@ -1,4 +1,4 @@
-package com.example.botdetector.detection
+package com.example.scamshield.detection
 
 class MockScamDetectionEngine : ScamDetectionEngine {
 

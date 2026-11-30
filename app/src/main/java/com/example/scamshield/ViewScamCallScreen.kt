@@ -1,4 +1,4 @@
-package com.example.botdetector
+package com.example.scamshield
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

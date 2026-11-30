@@ -1,4 +1,4 @@
-package com.example.botdetector
+package com.example.scamshield
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import com.example.botdetector.ui.theme.BotDetectorTheme
-import com.example.botdetector.ScamCallLogScreen
+import com.example.scamshield.ui.theme.ScamShieldTheme
+import com.example.scamshield.ScamCallLogScreen
 
 enum class AppScreen {
     LANDING,
@@ -28,7 +28,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            BotDetectorTheme {
+            ScamShieldTheme {
                 var currentScreen by remember { mutableStateOf(AppScreen.LANDING) }
 
                 Scaffold(

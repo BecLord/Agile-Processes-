@@ -1,4 +1,4 @@
-package com.example.botdetector.data
+package com.example.scamshield.data
 
 import androidx.room.Dao
 import androidx.room.Insert

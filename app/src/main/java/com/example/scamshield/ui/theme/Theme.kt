@@ -1,4 +1,4 @@
-package com.example.botdetector.ui.theme
+package com.example.scamshield.ui.theme
 
 import android.app.Activity
 import android.os.Build
@@ -38,7 +38,7 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 @Composable
-fun BotDetectorTheme(
+fun ScamShieldTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Set dynamicColor to false by default so custom pinky-red & white theme is guaranteed
     dynamicColor: Boolean = false,

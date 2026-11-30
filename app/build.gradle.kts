@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.botdetector"
+    namespace = "com.example.scamshield"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.botdetector"
+        applicationId = "com.example.scamshield"
         minSdk = 24
         targetSdk = 34
         versionCode = 1

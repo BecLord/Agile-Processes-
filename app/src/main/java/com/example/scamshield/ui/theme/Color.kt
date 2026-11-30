@@ -1,4 +1,4 @@
-package com.example.botdetector.ui.theme
+package com.example.scamshield.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

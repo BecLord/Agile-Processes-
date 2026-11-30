@@ -1,11 +1,11 @@
-package com.example.botdetector.callblocking
+package com.example.scamshield.callblocking
 
 import android.telecom.Call
 import android.telecom.CallScreeningService
-import com.example.botdetector.data.AppDatabase
-import com.example.botdetector.data.BlockedCall
-import com.example.botdetector.detection.MockScamDetectionEngine
-import com.example.botdetector.detection.ScamDetectionEngine
+import com.example.scamshield.data.AppDatabase
+import com.example.scamshield.data.BlockedCall
+import com.example.scamshield.detection.MockScamDetectionEngine
+import com.example.scamshield.detection.ScamDetectionEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

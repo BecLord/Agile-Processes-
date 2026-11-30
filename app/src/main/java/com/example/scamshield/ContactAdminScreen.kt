@@ -1,4 +1,4 @@
-package com.example.botdetector
+package com.example.scamshield
 
 import android.content.Context
 import androidx.compose.foundation.layout.*
@@ -9,9 +9,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.botdetector.data.AdminMessage
-import com.example.botdetector.data.AppDatabase
-import com.example.botdetector.data.BlockedCall
+import com.example.scamshield.data.AdminMessage
+import com.example.scamshield.data.AppDatabase
+import com.example.scamshield.data.BlockedCall
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date

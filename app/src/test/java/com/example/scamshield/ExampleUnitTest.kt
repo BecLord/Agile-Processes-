@@ -1,4 +1,4 @@
-package com.example.botdetector
+package com.example.scamshield
 
 import org.junit.Test
 

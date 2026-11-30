@@ -1,4 +1,4 @@
-package com.example.botdetector.detection
+package com.example.scamshield.detection
 
 data class ScamDetectionResult(
     val isScam: Boolean,
