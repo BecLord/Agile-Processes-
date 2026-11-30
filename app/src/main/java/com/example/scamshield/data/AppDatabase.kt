@@ -8,15 +8,17 @@ import androidx.room.RoomDatabase
 @Database(
     entities = [
         BlockedCall::class,
-        AdminMessage::class
+        AdminMessage::class,
+        User::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun blockedCallDao(): BlockedCallDao
     abstract fun adminMessageDao(): AdminMessageDao
+    abstract fun userDao(): UserDao
 
     companion object {
         @Volatile
@@ -28,7 +30,9 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "scam_call_blocker_database"
-                ).build()
+                )
+                .fallbackToDestructiveMigration()
+                .build()
 
                 INSTANCE = instance
                 instance

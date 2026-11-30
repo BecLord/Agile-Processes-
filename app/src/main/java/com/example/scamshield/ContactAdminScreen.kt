@@ -7,11 +7,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scamshield.data.AdminMessage
 import com.example.scamshield.data.AppDatabase
 import com.example.scamshield.data.BlockedCall
+import com.example.scamshield.data.UserManager
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -19,12 +21,15 @@ import java.util.Locale
 
 @Composable
 fun ContactAdminScreen(
-    context: android.content.Context,
+    context: Context,
     modifier: Modifier = Modifier
 ) {
     val database = AppDatabase.getDatabase(context)
     val scope = rememberCoroutineScope()
 
+    val adminMessages by database.adminMessageDao().getAllMessages().collectAsStateWithLifecycle(initialValue = emptyList())
+
+    var selectedTab by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var confirmationMessage by remember { mutableStateOf<String?>(null) }
@@ -37,78 +42,142 @@ fun ContactAdminScreen(
             .padding(16.dp)
     ) {
         Text(
-            text = "Contact Admin",
-            style = MaterialTheme.typography.headlineMedium
+            text = "Contact Admin & Inbox",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        OutlinedTextField(
-            value = message,
-            onValueChange = { newMessage ->
-                if (newMessage.length <= maxMessageLength) {
-                    message = newMessage
-                    errorMessage = null
-                } else {
-                    errorMessage =
-                        "Message cannot exceed $maxMessageLength characters."
-                }
-            },
-            label = {
-                Text("Your message")
-            },
-            supportingText = {
-                Text("${message.length}/$maxMessageLength characters")
-            },
-            isError = errorMessage != null,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        errorMessage?.let { error ->
-            Text(
-                text = error,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall
+        TabRow(selectedTabIndex = selectedTab) {
+            Tab(
+                selected = selectedTab == 0,
+                onClick = { selectedTab = 0 },
+                text = { Text("Send Message") }
+            )
+            Tab(
+                selected = selectedTab == 1,
+                onClick = { selectedTab = 1 },
+                text = { Text("Admin Inbox (${adminMessages.size})") }
             )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Button(
-            onClick = {
-                val validationError = validateMessage(message)
-
-                if (validationError != null) {
-                    errorMessage = validationError
-                    confirmationMessage = null
-                } else {
-                    scope.launch {
-                        database.adminMessageDao().insertMessage(
-                            AdminMessage(
-                                userId = "guest_user",
-                                message = message.trim(),
-                                timestampMillis = System.currentTimeMillis(),
-                                status = "SENT"
-                            )
-                        )
-
-                        message = ""
-                        confirmationMessage = "Your message has been sent"
+        if (selectedTab == 0) {
+            // User Story #9: Send Message to Admin Form
+            OutlinedTextField(
+                value = message,
+                onValueChange = { newMessage ->
+                    if (newMessage.length <= maxMessageLength) {
+                        message = newMessage
+                        errorMessage = null
+                    } else {
+                        errorMessage = "Message cannot exceed $maxMessageLength characters."
                     }
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Submit")
-        }
+                },
+                label = { Text("Your message") },
+                supportingText = { Text("${message.length}/$maxMessageLength characters") },
+                isError = errorMessage != null,
+                modifier = Modifier.fillMaxWidth()
+            )
 
-        confirmationMessage?.let { confirmation ->
+            errorMessage?.let { error ->
+                Text(
+                    text = error,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
 
-            Text(
-                text = confirmation,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Button(
+                onClick = {
+                    val validationError = validateMessage(message)
+
+                    if (validationError != null) {
+                        errorMessage = validationError
+                        confirmationMessage = null
+                    } else {
+                        val senderUsername = UserManager.currentUser?.username ?: "mobile_user"
+                        scope.launch {
+                            database.adminMessageDao().insertMessage(
+                                AdminMessage(
+                                    userId = senderUsername,
+                                    message = message.trim(),
+                                    timestampMillis = System.currentTimeMillis(),
+                                    status = "SENT"
+                                )
+                            )
+
+                            message = ""
+                            confirmationMessage = "Your message has been sent to the admin!"
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Submit Message")
+            }
+
+            confirmationMessage?.let { confirmation ->
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = confirmation,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        } else {
+            // User Story #9: Admin Inbox (Submitted messages visible in admin inbox)
+            if (adminMessages.isEmpty()) {
+                Text(
+                    text = "No submitted messages in the Admin Inbox.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(vertical = 16.dp)
+                )
+            } else {
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    items(adminMessages) { msg ->
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 6.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = "From: ${msg.userId}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = msg.status,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = msg.message,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = formatDateTime(msg.timestampMillis),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -116,26 +185,15 @@ fun ContactAdminScreen(
 fun validateMessage(message: String): String? {
     return when {
         message.isBlank() -> "Message cannot be empty."
-        message.length > 500 ->
-            "Message cannot exceed 500 characters."
-
-        containsInappropriateContent(message) ->
-            "Message contains inappropriate content."
-
+        message.length > 500 -> "Message cannot exceed 500 characters."
+        containsInappropriateContent(message) -> "Message contains inappropriate content."
         else -> null
     }
 }
 
 fun containsInappropriateContent(message: String): Boolean {
-    val blockedWords = listOf(
-        "spam",
-        "abuse",
-        "offensive"
-    )
-
-    return blockedWords.any {
-        message.lowercase().contains(it)
-    }
+    val blockedWords = listOf("spam", "abuse", "offensive")
+    return blockedWords.any { message.lowercase().contains(it) }
 }
 
 @Composable
@@ -158,23 +216,22 @@ fun ScamCallLogScreen(
     ) {
         Text(
             text = "Scam Call Log",
-            style = MaterialTheme.typography.headlineMedium
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
         if (blockedCalls.isEmpty()) {
-            Text("No blocked scam calls yet.")
+            Text("No blocked scam calls recorded yet.")
         } else {
             LazyColumn {
                 items(blockedCalls) { call ->
                     BlockedCallItem(
                         call = call,
-                        onViewDetails = {
-                            selectedCall = call
-                        }
+                        onViewDetails = { selectedCall = call }
                     )
-
                     HorizontalDivider()
                 }
             }
@@ -184,9 +241,7 @@ fun ScamCallLogScreen(
     selectedCall?.let { call ->
         CallDetailsDialog(
             call = call,
-            onDismiss = {
-                selectedCall = null
-            }
+            onDismiss = { selectedCall = null }
         )
     }
 }
@@ -203,7 +258,8 @@ fun BlockedCallItem(
     ) {
         Text(
             text = formatPhoneNumber(call.phoneNumber),
-            style = MaterialTheme.typography.titleMedium
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
         )
 
         Text(
@@ -212,13 +268,13 @@ fun BlockedCallItem(
         )
 
         Text(
-            text = "${call.classification} • Confidence: " +
-                    "${(call.classificationConfidence * 100).toInt()}%",
-            style = MaterialTheme.typography.bodySmall
+            text = "${call.classification} • Confidence: ${(call.classificationConfidence * 100).toInt()}%",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary
         )
 
         TextButton(onClick = onViewDetails) {
-            Text("View details")
+            Text("View Details")
         }
     }
 }
@@ -230,18 +286,13 @@ fun CallDetailsDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text("Call Details")
-        },
+        title = { Text("Call Details") },
         text = {
             Column {
-                Text("Phone number: ${formatPhoneNumber(call.phoneNumber)}")
-                Text("Date and time: ${formatDateTime(call.timestampMillis)}")
+                Text("Phone Number: ${formatPhoneNumber(call.phoneNumber)}")
+                Text("Date & Time: ${formatDateTime(call.timestampMillis)}")
                 Text("Classification: ${call.classification}")
-                Text(
-                    "Confidence: " +
-                            "${(call.classificationConfidence * 100).toInt()}%"
-                )
+                Text("Confidence: ${(call.classificationConfidence * 100).toInt()}%")
                 Text("Duration: ${call.durationSeconds} seconds")
             }
         },
@@ -258,10 +309,6 @@ fun formatPhoneNumber(phoneNumber: String): String {
 }
 
 fun formatDateTime(timestampMillis: Long): String {
-    val formatter = SimpleDateFormat(
-        "dd MMM yyyy, HH:mm",
-        Locale.getDefault()
-    )
-
+    val formatter = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
     return formatter.format(Date(timestampMillis))
 }
