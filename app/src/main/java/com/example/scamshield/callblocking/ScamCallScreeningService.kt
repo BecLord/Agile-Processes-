@@ -10,7 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-class ScamCallScreeningService : CallScreeningService() {
+open class ScamCallScreeningService : CallScreeningService() {
 
     private val detectionEngine: ScamDetectionEngine =
         MockScamDetectionEngine()
