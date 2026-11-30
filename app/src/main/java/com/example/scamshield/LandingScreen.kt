@@ -19,6 +19,15 @@ import androidx.compose.ui.unit.dp
 import com.example.scamshield.data.UserManager
 import kotlinx.coroutines.launch
 
+/**
+ * LandingScreen
+ *
+ * Welcome screen for the Scam Shield mobile application.
+ * Serves as the initial entry point allowing users to navigate to registration or login.
+ *
+ * @param onNavigateToRegister Action to navigate to the Registration screen.
+ * @param onNavigateToLogin Action to navigate to the Login screen.
+ */
 @Composable
 fun LandingScreen(
     onNavigateToRegister: () -> Unit = {},
@@ -69,8 +78,15 @@ fun LandingScreen(
 }
 
 /**
- * User Story 1: Mobile User Registration
- * Criteria: Username, Phone Number, Password, Confirm Password
+ * RegisterScreen
+ *
+ * Implements User Story 1: Mobile User Registration.
+ * Acceptance Criteria:
+ * - User can create a username
+ * - User can register their phone number
+ * - User can create a password
+ *
+ * Validates entries and saves the user into the Room Database via [UserManager].
  */
 @Composable
 fun RegisterScreen(
@@ -207,8 +223,14 @@ fun RegisterScreen(
 }
 
 /**
- * User Story 2: Mobile User Login
- * Criteria: Username & Password, Credential Validation against DB, Forgot Password link
+ * LoginScreen
+ *
+ * Implements User Story 2: Mobile User Login.
+ * Acceptance Criteria:
+ * - Users can enter their username/phone and password
+ * - Validates credentials against the database ([UserManager])
+ * - Redirects to Dashboard if credentials are correct, or displays an error if incorrect
+ * - Provides a "Forgot Password?" link to navigate to password reset
  */
 @Composable
 fun LoginScreen(
@@ -316,8 +338,13 @@ fun LoginScreen(
 }
 
 /**
- * User Story 3: Mobile User Password Reset
- * Criteria: Username AND Phone Number validation, Error if incorrect, New Password creation
+ * ResetPasswordScreen
+ *
+ * Implements User Story 3: Mobile User Password Reset.
+ * Acceptance Criteria:
+ * - User enters username and phone number on password-reset screen
+ * - If credentials match database, user can create a new password
+ * - If credentials are incorrect, displays an error message
  */
 @Composable
 fun ResetPasswordScreen(

@@ -41,6 +41,17 @@ import com.example.scamshield.data.BlockedCall
 import com.example.scamshield.data.UserManager
 import kotlinx.coroutines.launch
 
+/**
+ * DashboardScreen
+ *
+ * Main hub screen for logged-in mobile users.
+ * Implements the following User Stories:
+ * - User Story 4: Automatic Scam Call Blocking (Enable/disable auto-blocking toggle)
+ * - User Story 5: View Scam Call Log (Navigation to call history)
+ * - User Story 6: Scam Call Notifications (Push notifications toggle & suspicious call alert dialog)
+ * - User Story 7: Add Scam Number to Block List (Manual number entry with format check)
+ * - User Story 8: Submit Recording for AI Voice Analysis (Audio picker & feature extraction results)
+ */
 @Composable
 fun DashboardScreen(
     context: Context = LocalContext.current,
@@ -51,14 +62,14 @@ fun DashboardScreen(
     val database = AppDatabase.getDatabase(context)
     val scope = rememberCoroutineScope()
 
-    // Dialog States
+    // Dialog & Screen States
     var showAddNumberDialog by remember { mutableStateOf(false) }
     var showNotificationAlert by remember { mutableStateOf(false) }
     var simulatedScamNumber by remember { mutableStateOf("+1 (800) 555-0199") }
     var analysisResultDialog by remember { mutableStateOf<AudioAnalysisResult?>(null) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
 
-    // User Story #8: Audio File Picker Launcher
+    // User Story 8: Audio File Picker Launcher for AI Voice Analysis
     val audioPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -107,7 +118,7 @@ fun DashboardScreen(
         }
 
         // ==========================================
-        // CARD 1: Protection & Settings Toggles (Story #4 & #6)
+        // CARD 1: Protection & Settings Toggles (User Stories 4 & 6)
         // ==========================================
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -119,7 +130,7 @@ fun DashboardScreen(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Story #4: Automatic Blocking Toggle
+                // User Story 4: Automatic Scam Call Blocking Toggle
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -137,7 +148,7 @@ fun DashboardScreen(
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
-                // Story #6: Push Notifications Only Toggle
+                // User Story 6: Push Notifications Only Toggle
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -155,7 +166,7 @@ fun DashboardScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Test Incoming Call Trigger
+                // Simulate Incoming Call Action for Testing (User Stories 4 & 6)
                 OutlinedButton(
                     onClick = {
                         val testNumber = "+1 (888) ${(100..999).random()}-${(1000..9999).random()}"
@@ -190,7 +201,7 @@ fun DashboardScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         // ==========================================
-        // CARD 2: Add Scam Number & Scam Log Actions (Story #5 & #7)
+        // CARD 2: Add Scam Number & Scam Log Actions (User Stories 5 & 7)
         // ==========================================
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -202,7 +213,7 @@ fun DashboardScreen(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Story #7: Add New Scam Number
+                // User Story 7: Add New Scam Number
                 Button(
                     onClick = { showAddNumberDialog = true },
                     modifier = Modifier.fillMaxWidth()
@@ -212,7 +223,7 @@ fun DashboardScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Story #5: View Scam Call Log
+                // User Story 5: View Scam Call Log Navigation
                 OutlinedButton(
                     onClick = onNavigateToViewScamCall,
                     modifier = Modifier.fillMaxWidth()
@@ -225,7 +236,7 @@ fun DashboardScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         // ==========================================
-        // CARD 3: Submit Recording for AI Voice Analysis (Story #8)
+        // CARD 3: Submit Recording for AI Voice Analysis (User Story 8)
         // ==========================================
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -265,7 +276,7 @@ fun DashboardScreen(
     }
 
     // ==========================================
-    // DIALOG 1: Add Scam Number Dialog (Story #7)
+    // DIALOG 1: Add Scam Number Dialog (User Story 7)
     // ==========================================
     if (showAddNumberDialog) {
         AddScamNumberDialog(
@@ -290,7 +301,7 @@ fun DashboardScreen(
     }
 
     // ==========================================
-    // DIALOG 2: Scam Call Notification Dialog (Story #6)
+    // DIALOG 2: Scam Call Notification Alert Dialog (User Story 6)
     // ==========================================
     if (showNotificationAlert) {
         AlertDialog(
@@ -330,7 +341,7 @@ fun DashboardScreen(
     }
 
     // ==========================================
-    // DIALOG 3: AI Voice Analysis Results Dialog (Story #8)
+    // DIALOG 3: AI Voice Analysis Results Dialog (User Story 8)
     // ==========================================
     val analysisResult = analysisResultDialog
     if (analysisResult != null) {
@@ -357,8 +368,13 @@ fun DashboardScreen(
 }
 
 /**
- * User Story #7 Dialog Component: Add Scam Number to Block List
- * Criteria: Validates number format (must contain at least 7 digits). If passes, adds to list; if not, shows error.
+ * AddScamNumberDialog
+ *
+ * Dialog for User Story 7: Add Scam Number to Block List.
+ * Acceptance Criteria:
+ * - Enter phone number and reason
+ * - Validates number format (must contain at least 7 digits)
+ * - If validation passes, adds to block list; if not, displays error message.
  */
 @Composable
 fun AddScamNumberDialog(
@@ -422,6 +438,10 @@ fun AddScamNumberDialog(
     )
 }
 
+/**
+ * Validates phone number format for User Story 7.
+ * Ensures the string contains at least 7 digits.
+ */
 fun validateScamPhoneNumber(phoneNumber: String): String? {
     val digitsOnly = phoneNumber.filter { it.isDigit() }
     return when {
@@ -431,6 +451,9 @@ fun validateScamPhoneNumber(phoneNumber: String): String? {
     }
 }
 
+/**
+ * Data class representing the result of AI Voice Feature Analysis (User Story 8).
+ */
 data class AudioAnalysisResult(
     val fileName: String,
     val classification: String,
@@ -438,6 +461,9 @@ data class AudioAnalysisResult(
     val featureSummary: String
 )
 
+/**
+ * Simulates MFCC feature extraction and ML classification model prediction on an uploaded audio recording.
+ */
 fun analyzeAudioFile(fileName: String): AudioAnalysisResult {
     val isAi = fileName.contains("ai", ignoreCase = true) || (1..100).random() > 40
     val classification = if (isAi) "Likely AI-Generated Voice" else "Likely Real Human Voice"
