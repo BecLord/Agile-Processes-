@@ -1,0 +1,51 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scam Reports - Scam Shield</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="logo">
+            <img src="scamlogo.png" alt="Scam Shield Logo">
+        </div>
+
+        <a href="dashboard.html">Dashboard</a>
+        <a href="users.html">Manage Users</a>
+        <a href="reports.html" class="active">Scam Reports</a>
+        <a href="detection.html">AI Detection</a>
+        <a href="#" id="logoutLink">Logout</a>
+    </div>
+
+    <div class="main-content">
+
+        <h1>Scam Reports</h1>
+        <p>View and review scam numbers reported by users.</p>
+
+        <div class="card">
+            <h3>Total Reports</h3>
+            <h2 id="totalReports">0</h2>
+        </div>
+
+        <h2 style="margin-top: 30px;">Reported Numbers</h2>
+
+        <table id="reportsTable">
+            <tr>
+                <th>Phone Number</th>
+                <th>Scam Type</th>
+                <th>Date Reported</th>
+                <th>Status</th>
+            </tr>
+        </table>
+
+    </div>
+
+    <script type="module" src="dashboard.js"></script>
+    <script type="module" src="reports.js"></script>
+    
+</body>
+</html>
