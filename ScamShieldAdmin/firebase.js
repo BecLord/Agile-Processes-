@@ -4,7 +4,7 @@ import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-aut
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
-    apiKey: "AIzaSyBhU2thf0wEQqqSkSVUPA7TSdUnHQnozkE",
+    apiKey: "API_KEY",
     authDomain: "scam-shield-b10b6.firebaseapp.com",
     projectId: "scam-shield-b10b6",
     storageBucket: "scam-shield-b10b6.firebasestorage.app",
