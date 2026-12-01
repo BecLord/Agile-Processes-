@@ -1,0 +1,59 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Inbox - Scam Shield</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="logo">
+            <img src="scamlogo.png" alt="Scam Shield Logo">
+        </div>
+
+        <a href="dashboard.html">Dashboard</a>
+        <a href="users.html">Manage Users</a>
+        <a href="reports.html">Scam Reports</a>
+        <a href="inbox.html" class="active">Inbox</a>
+        <a href="#" id="logoutLink">Logout</a>
+    </div>
+
+    <div class="main-content">
+
+        <h1>Admin Inbox</h1>
+        <p>View and respond to messages from users.</p>
+
+        <div class="card">
+            <h3>Messages</h3>
+
+            <div id="messagesList">
+                <p>Loading messages...</p>
+            </div>
+
+            <div id="conversation" style="display:none; margin-top:25px;">
+                <h3>Conversation</h3>
+
+                <p><b>User:</b> <span id="userMessage"></span></p>
+
+                <p><b>Admin Reply:</b> <span id="savedReply"></span></p>
+
+                <textarea id="reply" placeholder="Write your reply..."></textarea>
+
+                <br><br>
+
+                <button id="sendReply">Send Reply</button>
+
+                <p id="replyMessage"></p>
+            </div>
+        </div>
+
+    </div>
+
+    <script type="module" src="dashboard.js"></script>
+    <script type="module" src="inbox.js"></script>
+
+</body>
+</html>

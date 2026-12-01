@@ -1,0 +1,54 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Detection - Scam Shield</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="logo">
+            <img src="scamlogo.png" alt="Scam Shield Logo">
+        </div>
+
+        <a href="dashboard.html">Dashboard</a>
+        <a href="users.html">Manage Users</a>
+        <a href="reports.html">Scam Reports</a>
+        <a href="inbox.html">Inbox</a>
+        <a href="detection.html" class="active">AI Detection</a>
+        <a href="#" id="logoutLink">Logout</a>
+    </div>
+
+    <div class="main-content">
+
+        <h1>AI Voice Detection</h1>
+        <p>View results from the Scam Shield voice detection models.</p>
+
+        <div class="card">
+            <h3>Total Recordings Analysed</h3>
+            <h2 id="totalDetections">0</h2>
+        </div>
+
+        <h2 style="margin-top: 30px;">Detection Results</h2>
+
+        <table id="detectionTable">
+            <tr>
+                <th>Date</th>
+                <th>Recording</th>
+                <th>Model</th>
+                <th>Result</th>
+            </tr>
+        </table>
+
+        <p id="detectionMessage"></p>
+
+    </div>
+
+    <script type="module" src="dashboard.js"></script>
+    <script type="module" src="detection.js"></script>
+
+</body>
+</html>
