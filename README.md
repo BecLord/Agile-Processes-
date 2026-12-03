@@ -238,7 +238,8 @@ The website expects Firestore documents with fields such as `name`, `email`, `st
 
 ## Testing
 
-See the [DevOps toolchain design](docs/devops.md) for the CI plan, test coverage, and commands for running the Python and Android tests.
+See the [DevOps toolchain design](docs/devops.md) for CI gates, security scanning, deployment setup, and commands for running the Python and Android tests.
+For a report-style overview of the project and its DevOps approach, see the [Project and DevOps Write-up](docs/project-and-devops-writeup.md).
 
 ## Data and privacy
 

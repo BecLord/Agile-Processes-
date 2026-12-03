@@ -1,0 +1,23 @@
+name: Firebase Hosting availability
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  availability:
+    name: Production Hosting smoke check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check production URL
+        env:
+          FIREBASE_HOSTING_URL: ${{ vars.FIREBASE_HOSTING_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$FIREBASE_HOSTING_URL"
+          curl --fail --show-error --silent --retry 2 --retry-delay 10 --output /dev/null "$FIREBASE_HOSTING_URL"

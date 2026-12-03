@@ -1,0 +1,89 @@
+name: Firebase Hosting deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Deploy the current main branch or roll back the latest Hosting release
+        required: true
+        type: choice
+        options:
+          - deploy
+          - rollback
+      target:
+        description: GitHub deployment environment and isolated Firebase project
+        required: true
+        type: choice
+        options:
+          - development
+          - testing
+          - production
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  hosting:
+    name: Deploy or roll back Hosting
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target }}
+    env:
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+      FIREBASE_HOSTING_URL: ${{ vars.FIREBASE_HOSTING_URL }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.FIREBASE_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.FIREBASE_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools@14
+
+      - name: Validate environment configuration
+        if: inputs.action == 'deploy'
+        env:
+          FIREBASE_WEB_CONFIG_JSON: ${{ secrets.FIREBASE_WEB_CONFIG_JSON }}
+        run: |
+          set -euo pipefail
+          test -n "$FIREBASE_PROJECT_ID"
+          test -n "$FIREBASE_HOSTING_URL"
+          test -n "$FIREBASE_WEB_CONFIG_JSON"
+          node <<'NODE'
+          const fs = require("node:fs");
+          const config = JSON.parse(process.env.FIREBASE_WEB_CONFIG_JSON);
+          if (!config.apiKey || config.apiKey === "API_KEY" ||
+              config.projectId !== process.env.FIREBASE_PROJECT_ID || !config.appId) {
+            console.error("Provide a valid Firebase web config matching this environment's FIREBASE_PROJECT_ID.");
+            process.exit(1);
+          }
+          fs.writeFileSync(
+            "ScamShieldAdmin/firebase-config.js",
+            `export const firebaseConfig = ${JSON.stringify(config, null, 2)};\n`
+          );
+          NODE
+
+      - name: Deploy Firebase Hosting
+        if: inputs.action == 'deploy'
+        run: firebase deploy --only hosting --project "$FIREBASE_PROJECT_ID" --non-interactive
+
+      - name: Verify the deployed site
+        if: inputs.action == 'deploy'
+        run: curl --fail --show-error --silent --retry 5 --retry-delay 10 --output /dev/null "$FIREBASE_HOSTING_URL"
+
+      - name: Roll back the latest Hosting release
+        if: inputs.action == 'rollback'
+        run: |
+          set -euo pipefail
+          test -n "$FIREBASE_PROJECT_ID"
+          firebase hosting:rollback --project "$FIREBASE_PROJECT_ID" --non-interactive
