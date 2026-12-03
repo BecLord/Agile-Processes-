@@ -4,21 +4,32 @@ import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scamshield.data.AdminMessage
 import com.example.scamshield.data.AppDatabase
-import com.example.scamshield.data.BlockedCall
 import com.example.scamshield.data.UserManager
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/**
+ * ContactAdminScreen
+ *
+ * Implements User Story 9: Contact Admin.
+ * Provides a user-friendly Support & Contact Admin form and inbox for Scam Shield.
+ */
 @Composable
 fun ContactAdminScreen(
     context: Context,
@@ -27,13 +38,15 @@ fun ContactAdminScreen(
     val database = AppDatabase.getDatabase(context)
     val scope = rememberCoroutineScope()
 
-    val adminMessages by database.adminMessageDao().getAllMessages().collectAsStateWithLifecycle(initialValue = emptyList())
+    val adminMessages by database.adminMessageDao().getAllMessages().collectAsState(initial = emptyList())
 
     var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedCategory by remember { mutableStateOf("General Help") }
     var message by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var confirmationMessage by remember { mutableStateOf<String?>(null) }
 
+    val categories = listOf("General Help", "False Positive", "App Feedback")
     val maxMessageLength = 500
 
     Column(
@@ -42,7 +55,7 @@ fun ContactAdminScreen(
             .padding(16.dp)
     ) {
         Text(
-            text = "Contact Admin & Inbox",
+            text = "💬 Support & Contact Admin",
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold
@@ -50,127 +63,213 @@ fun ContactAdminScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        TabRow(selectedTabIndex = selectedTab) {
+        TabRow(
+            selectedTabIndex = selectedTab,
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        ) {
             Tab(
                 selected = selectedTab == 0,
                 onClick = { selectedTab = 0 },
-                text = { Text("Send Message") }
+                text = { Text("Send Message", fontWeight = FontWeight.SemiBold) }
             )
             Tab(
                 selected = selectedTab == 1,
                 onClick = { selectedTab = 1 },
-                text = { Text("Admin Inbox (${adminMessages.size})") }
+                text = { Text("My Requests (${adminMessages.size})", fontWeight = FontWeight.SemiBold) }
             )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
         if (selectedTab == 0) {
-            // User Story #9: Send Message to Admin Form
-            OutlinedTextField(
-                value = message,
-                onValueChange = { newMessage ->
-                    if (newMessage.length <= maxMessageLength) {
-                        message = newMessage
-                        errorMessage = null
-                    } else {
-                        errorMessage = "Message cannot exceed $maxMessageLength characters."
-                    }
-                },
-                label = { Text("Your message") },
-                supportingText = { Text("${message.length}/$maxMessageLength characters") },
-                isError = errorMessage != null,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                ElevatedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
+                ) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        Text(
+                            text = "How can we help you?",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Send a direct message to the Scam Shield support team.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
 
-            errorMessage?.let { error ->
-                Text(
-                    text = error,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
+                        Spacer(modifier = Modifier.height(14.dp))
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Button(
-                onClick = {
-                    val validationError = validateMessage(message)
-
-                    if (validationError != null) {
-                        errorMessage = validationError
-                        confirmationMessage = null
-                    } else {
-                        val senderUsername = UserManager.currentUser?.username ?: "mobile_user"
-                        scope.launch {
-                            database.adminMessageDao().insertMessage(
-                                AdminMessage(
-                                    userId = senderUsername,
-                                    message = message.trim(),
-                                    timestampMillis = System.currentTimeMillis(),
-                                    status = "SENT"
+                        // Category Selection Chips
+                        Text(
+                            text = "Category",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            categories.forEach { category ->
+                                FilterChip(
+                                    selected = selectedCategory == category,
+                                    onClick = { selectedCategory = category },
+                                    label = { Text(category, style = MaterialTheme.typography.labelSmall) }
                                 )
-                            )
+                            }
+                        }
 
-                            message = ""
-                            confirmationMessage = "Your message has been sent to the admin!"
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        OutlinedTextField(
+                            value = message,
+                            onValueChange = { newMessage ->
+                                if (newMessage.length <= maxMessageLength) {
+                                    message = newMessage
+                                    errorMessage = null
+                                    confirmationMessage = null
+                                } else {
+                                    errorMessage = "Message cannot exceed $maxMessageLength characters."
+                                }
+                            },
+                            label = { Text("Type your support message here...") },
+                            supportingText = { Text("${message.length}/$maxMessageLength characters") },
+                            isError = errorMessage != null,
+                            minLines = 4,
+                            maxLines = 6,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        errorMessage?.let { error ->
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = error,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Button(
+                            onClick = {
+                                val validationError = validateMessage(message)
+
+                                if (validationError != null) {
+                                    errorMessage = validationError
+                                    confirmationMessage = null
+                                } else {
+                                    val senderPhone = UserManager.currentUser?.phoneNumber ?: "Mobile User"
+                                    val fullMessage = "[$selectedCategory] ${message.trim()}"
+                                    scope.launch {
+                                        database.adminMessageDao().insertMessage(
+                                            AdminMessage(
+                                                userId = senderPhone,
+                                                message = fullMessage,
+                                                timestampMillis = System.currentTimeMillis(),
+                                                status = "SENT"
+                                            )
+                                        )
+
+                                        message = ""
+                                        confirmationMessage = "✓ Your message has been sent to the support team!"
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Submit Message", fontWeight = FontWeight.Bold)
+                        }
+
+                        confirmationMessage?.let { confirmation ->
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = confirmation,
+                                    modifier = Modifier.padding(12.dp),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                     }
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Submit Message")
-            }
-
-            confirmationMessage?.let { confirmation ->
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = confirmation,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                }
             }
         } else {
-            // User Story #9: Admin Inbox (Submitted messages visible in admin inbox)
+            // Admin Inbox / Submitted Requests Tab
             if (adminMessages.isEmpty()) {
-                Text(
-                    text = "No submitted messages in the Admin Inbox.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(vertical = 16.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "No submitted support messages.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             } else {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     items(adminMessages) { msg ->
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                        ElevatedCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                         ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
+                            Column(modifier = Modifier.padding(14.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
                                         text = "From: ${msg.userId}",
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold
                                     )
-                                    Text(
-                                        text = msg.status,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.primaryContainer,
+                                        shape = CircleShape
+                                    ) {
+                                        Text(
+                                            text = msg.status,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     text = msg.message,
                                     style = MaterialTheme.typography.bodyMedium
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     text = formatDateTime(msg.timestampMillis),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -194,118 +293,6 @@ fun validateMessage(message: String): String? {
 fun containsInappropriateContent(message: String): Boolean {
     val blockedWords = listOf("spam", "abuse", "offensive")
     return blockedWords.any { message.lowercase().contains(it) }
-}
-
-@Composable
-fun ScamCallLogScreen(
-    context: Context,
-    modifier: Modifier = Modifier
-) {
-    val database = AppDatabase.getDatabase(context)
-    val blockedCalls by database
-        .blockedCallDao()
-        .getAllBlockedCalls()
-        .collectAsStateWithLifecycle(initialValue = emptyList())
-
-    var selectedCall by remember { mutableStateOf<BlockedCall?>(null) }
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-        Text(
-            text = "Scam Call Log",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        if (blockedCalls.isEmpty()) {
-            Text("No blocked scam calls recorded yet.")
-        } else {
-            LazyColumn {
-                items(blockedCalls) { call ->
-                    BlockedCallItem(
-                        call = call,
-                        onViewDetails = { selectedCall = call }
-                    )
-                    HorizontalDivider()
-                }
-            }
-        }
-    }
-
-    selectedCall?.let { call ->
-        CallDetailsDialog(
-            call = call,
-            onDismiss = { selectedCall = null }
-        )
-    }
-}
-
-@Composable
-fun BlockedCallItem(
-    call: BlockedCall,
-    onViewDetails: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp)
-    ) {
-        Text(
-            text = formatPhoneNumber(call.phoneNumber),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-
-        Text(
-            text = formatDateTime(call.timestampMillis),
-            style = MaterialTheme.typography.bodyMedium
-        )
-
-        Text(
-            text = "${call.classification} • Confidence: ${(call.classificationConfidence * 100).toInt()}%",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary
-        )
-
-        TextButton(onClick = onViewDetails) {
-            Text("View Details")
-        }
-    }
-}
-
-@Composable
-fun CallDetailsDialog(
-    call: BlockedCall,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Call Details") },
-        text = {
-            Column {
-                Text("Phone Number: ${formatPhoneNumber(call.phoneNumber)}")
-                Text("Date & Time: ${formatDateTime(call.timestampMillis)}")
-                Text("Classification: ${call.classification}")
-                Text("Confidence: ${(call.classificationConfidence * 100).toInt()}%")
-                Text("Duration: ${call.durationSeconds} seconds")
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Close")
-            }
-        }
-    )
-}
-
-fun formatPhoneNumber(phoneNumber: String): String {
-    return phoneNumber
 }
 
 fun formatDateTime(timestampMillis: Long): String {

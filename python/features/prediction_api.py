@@ -10,20 +10,20 @@ import joblib
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 15 * 1024 * 1024
 
-# Download the trained model from Hugging Face
+# Download the trained model from Hugging Face Repository
 REPO_ID = "Ibrahim2017/scam-shield-logistic-regression"
 
-print("Downloading model from Hugging Face...")
+print("Downloading model from Hugging Face repo: " + REPO_ID + "...")
 
 model_path = hf_hub_download(
     repo_id=REPO_ID,
     filename="logistic_regression.joblib"
 )
 
-# Load our own trusted trained model
+# Load the trained model downloaded from Hugging Face
 model = joblib.load(model_path)
 
-print("Scam Shield model loaded successfully!")
+print("Scam Shield Hugging Face model loaded successfully!")
 
 
 @app.route("/health", methods=["GET"])
@@ -31,7 +31,8 @@ def health():
     return jsonify({
         "status": "running",
         "model": "Logistic Regression",
-        "source": "Hugging Face"
+        "source": "Hugging Face",
+        "repo_id": REPO_ID
     })
 
 
@@ -52,18 +53,28 @@ def predict():
             audio_path = Path(folder) / "recording.wav"
             audio_file.save(audio_path)
 
-            # Extract the same 26 features used in training
+            # Extract 26 audio features used in training
             features = extract_features(audio_path)
 
-            # Predict voice category
+            # Predict category and confidence probabilities
             prediction = int(model.predict(features)[0])
 
+            if hasattr(model, "predict_proba"):
+                probabilities = model.predict_proba(features)[0]
+                scam_percentage = int(probabilities[1] * 100)
+            else:
+                scam_percentage = 80 if prediction == 1 else 15
+
         result = "AI-GENERATED" if prediction == 1 else "HUMAN"
+        scam_message = f"{scam_percentage}% likely to be a scam call"
 
         return jsonify({
             "prediction": result,
             "encoded_label": prediction,
-            "model": "Logistic Regression",
+            "scam_percentage": scam_percentage,
+            "scam_likelihood_message": scam_message,
+            "model": "Logistic Regression (Hugging Face)",
+            "repo_id": REPO_ID,
             "feature_count": 26
         })
 

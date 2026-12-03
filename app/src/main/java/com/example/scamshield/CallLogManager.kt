@@ -19,14 +19,14 @@ object CallLogManager {
         scamCalls.add(
             ScamCallItem(
                 phoneNumber = "+1 (800) 555-0199",
-                timestamp = SimpleDateFormat("dd-MM-yyyy ss:mm:HH", Locale.getDefault()).format(Date()),
+                timestamp = SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault()).format(Date()),
                 reason = "Detected Bot / Scam Pattern"
             )
         )
     }
 
     fun logCall(phoneNumber: String, reason: String) {
-        val currentTime = SimpleDateFormat("dd-MM-yyyy ss:mm:HH", Locale.getDefault()).format(Date())
+        val currentTime = SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault()).format(Date())
         scamCalls.add(0, ScamCallItem(phoneNumber, currentTime, reason))
     }
 }
