@@ -3,6 +3,8 @@
 .venv/
 __pycache__/
 *.pyc
+.coverage
+coverage_html/
 
 # Audio recordings and generated transcriptions
 dataset/raw/Human/

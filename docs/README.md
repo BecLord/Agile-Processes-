@@ -5,6 +5,7 @@ This folder is reserved for project-level documentation and planning notes.
 ## Current structure
 
 - `README.md` in the repository root provides the main overview for the app.
+- `devops.md` describes the proposed CI toolchain and current test suite.
 - App source code is kept under the `app/` module.
 - Gradle and Android project configuration remain at the repository root for standard project setup.
 

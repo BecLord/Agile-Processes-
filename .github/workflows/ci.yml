@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-tests:
+    name: Python tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: python/requirements-test.txt
+
+      - name: Install Python test dependencies
+        run: python -m pip install -r requirements-test.txt
+        working-directory: python
+
+      - name: Run Python tests with branch coverage
+        run: >
+          python -m coverage run --branch
+          --source=scam_text_analyzer,scam_text_pipeline,features.feature_extraction
+          -m unittest discover -s tests -t .
+        working-directory: python
+
+      - name: Add coverage summary
+        run: python -m coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+        working-directory: python
+
+      - name: Generate HTML coverage report
+        run: python -m coverage html --directory coverage_html
+        working-directory: python
+
+      - name: Upload Python coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-coverage-html
+          path: python/coverage_html/
+          if-no-files-found: error
+
+  android-build-and-tests:
+    name: Android build and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Create test-only Google Services config
+        run: |
+          cat > app/google-services.json <<'JSON'
+          {
+            "project_info": {
+              "project_number": "000000000000",
+              "project_id": "scam-shield-ci-only",
+              "storage_bucket": "scam-shield-ci-only.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+                  "android_client_info": {
+                    "package_name": "com.example.scamshield"
+                  }
+                },
+                "api_key": [
+                  {
+                    "current_key": "CI_ONLY_NOT_A_REAL_API_KEY"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": []
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          JSON
+
+      - name: Run Android unit tests and build
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: scam-shield-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

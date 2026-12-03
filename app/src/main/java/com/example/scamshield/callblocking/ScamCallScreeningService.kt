@@ -33,8 +33,7 @@ open class ScamCallScreeningService : CallScreeningService() {
             callAudioPath = callAudioPath
         )
 
-        val shouldBlock =
-            result.isScam || result.isAiGenerated
+        val shouldBlock = shouldBlockCall(result)
 
         val response = CallResponse.Builder()
             .setDisallowCall(shouldBlock)

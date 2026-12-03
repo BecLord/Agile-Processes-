@@ -3,127 +3,26 @@
 # Rule-based scam warning prototype
 
 from pathlib import Path
-import csv
-import re
-
-# Step 1: Locate existing transcription files
+from scam_text_analyzer import analyse_transcription
+from scam_text_pipeline import process_transcriptions
 
 input_folder = Path("dataset/processed")
 output_folder = Path("results")
-
-output_folder.mkdir(parents=True, exist_ok=True)
-
-
-# Step 2: Define suspicious phrases and risk scores
-
-scam_indicators = {
-    "verification code": 3,
-    "one time password": 3,
-    "tell me your password": 4,
-    "share your password": 4,
-    "bank account details": 3,
-    "transfer money": 3,
-    "send money": 3,
-    "gift card": 3,
-    "account has been blocked": 2,
-    "account is suspended": 2,
-    "urgent action": 2,
-    "act immediately": 2,
-    "immediately": 1,
-    "do not tell anyone": 3,
-    "confirm your identity": 2
-}
-
-
-# Step 3: Analyse a transcription
-
-def analyse_transcription(text):
-
-    text = text.lower()
-
-    detected_phrases = []
-    risk_score = 0
-
-    for phrase, score in scam_indicators.items():
-
-        if re.search(r"\b" + re.escape(phrase) + r"\b", text):
-
-            detected_phrases.append(phrase)
-            risk_score += score
-
-    if risk_score >= 5:
-        risk_level = "HIGH"
-
-    elif risk_score >= 2:
-        risk_level = "MEDIUM"
-
-    elif risk_score > 0:
-        risk_level = "LOW"
-
-    else:
-        risk_level = "NO INDICATORS DETECTED"
-
-    return risk_level, risk_score, detected_phrases
-
-
-# Step 4: Find saved transcriptions
-
-transcription_files = sorted(
-    input_folder.glob("*_transcription.txt")
-)
-
-print("SCAM SHIELD - TRANSCRIPTION SCAM DETECTION")
-print("Total transcription files:", len(transcription_files))
-
-results = []
-
-
-# Step 5: Analyse every transcription
-
-for file in transcription_files:
-
-    text = file.read_text(encoding="utf-8")
-
-    risk_level, risk_score, phrases = analyse_transcription(text)
-
-    print("\nRecording:", file.name)
-    print("Risk Level:", risk_level)
-    print("Risk Score:", risk_score)
-    print("Detected phrases:", phrases)
-
-    results.append({
-        "filename": file.name,
-        "risk_level": risk_level,
-        "risk_score": risk_score,
-        "detected_phrases": "; ".join(phrases)
-    })
-
-
-# Step 6: Save results to CSV
-
 output_file = output_folder / "scam_detection_results.csv"
 
-with output_file.open(
-    "w",
-    newline="",
-    encoding="utf-8"
-) as file:
-
-    writer = csv.DictWriter(
-        file,
-        fieldnames=[
-            "filename",
-            "risk_level",
-            "risk_score",
-            "detected_phrases"
-        ]
-    )
-
-    writer.writeheader()
-    writer.writerows(results)
+print("SCAM SHIELD - TRANSCRIPTION SCAM DETECTION")
+results = process_transcriptions(input_folder, output_file)
+print("Total transcription files:", len(results))
 
 
-# Step 7: Test with additional simulated conversations
+for result in results:
+    print("\nRecording:", result["filename"])
+    print("Risk Level:", result["risk_level"])
+    print("Risk Score:", result["risk_score"])
+    print("Detected phrases:", result["detected_phrases"])
+
+
+# Test with additional simulated conversations
 
 test_conversations = [
     {
@@ -197,7 +96,7 @@ print("\nFINAL TEST SUMMARY")
 print("Total tests:", len(test_conversations))
 print("Tests passed:", passed)
 print("Tests failed:", len(test_conversations) - passed)
-# Step 8: Print completion message
+# Print completion message
 
 print("\nScam detection analysis completed.")
 print("Results saved to:", output_file)

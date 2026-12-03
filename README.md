@@ -234,28 +234,7 @@ The website expects Firestore documents with fields such as `name`, `email`, `st
 
 ## Testing
 
-The Android module includes Android Studio unit-test and instrumented-test locations:
-
-```text
-app/src/test/
-app/src/androidTest/
-```
-
-Run the Android unit tests with:
-
-**Windows**
-
-```bat
-gradlew.bat test
-```
-
-**macOS/Linux**
-
-```bash
-./gradlew test
-```
-
-Build and run the Android instrumentation tests from Android Studio on an emulator or physical device. The Python scam-text prototype also includes simulated conversation checks that print pass/fail summaries when `detect_scam_text.py` is run.
+See the [DevOps toolchain design](docs/devops.md) for the CI plan, test coverage, and commands for running the Python and Android tests.
 
 ## Data and privacy
 
