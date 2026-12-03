@@ -2,20 +2,12 @@ package com.example.scamshield.detection
 
 class MockScamDetectionEngine : ScamDetectionEngine {
 
+    private val huggingFaceDetector = HuggingFaceScamDetector()
+
     override fun analyseCall(
         phoneNumber: String,
         callAudioPath: String?
     ): ScamDetectionResult {
-
-        val isSuspicious = phoneNumber.startsWith("+1800")
-
-        val confidence = if (isSuspicious) 0.92f else 0.12f
-
-        return ScamDetectionResult(
-            isScam = isSuspicious,
-            isAiGenerated = isSuspicious,
-            confidence = confidence,
-            classification = if (isSuspicious) "SCAM" else "SAFE"
-        )
+        return huggingFaceDetector.analyseCall(phoneNumber, callAudioPath)
     }
 }

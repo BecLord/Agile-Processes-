@@ -267,10 +267,14 @@ fun BlockedCallItem(
             style = MaterialTheme.typography.bodyMedium
         )
 
+        val percent = (call.classificationConfidence * 100).toInt()
+        val likelihoodMessage = "$percent% likely to be a scam call"
+
         Text(
-            text = "${call.classification} • Confidence: ${(call.classificationConfidence * 100).toInt()}%",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary
+            text = "🔴 $likelihoodMessage (${call.classification})",
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.error
         )
 
         TextButton(onClick = onViewDetails) {
@@ -288,11 +292,14 @@ fun CallDetailsDialog(
         onDismissRequest = onDismiss,
         title = { Text("Call Details") },
         text = {
+            val percent = (call.classificationConfidence * 100).toInt()
+            val likelihoodMessage = "$percent% likely to be a scam call"
             Column {
-                Text("Phone Number: ${formatPhoneNumber(call.phoneNumber)}")
+                Text("Phone Number: ${formatPhoneNumber(call.phoneNumber)}", fontWeight = FontWeight.Bold)
+                Text("Scam Likelihood: $likelihoodMessage", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                 Text("Date & Time: ${formatDateTime(call.timestampMillis)}")
                 Text("Classification: ${call.classification}")
-                Text("Confidence: ${(call.classificationConfidence * 100).toInt()}%")
+                Text("Hugging Face Model: Ibrahim2017/scam-shield-logistic-regression")
                 Text("Duration: ${call.durationSeconds} seconds")
             }
         },

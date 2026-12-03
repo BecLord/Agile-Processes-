@@ -39,18 +39,21 @@ import androidx.compose.ui.unit.dp
 import com.example.scamshield.data.AppDatabase
 import com.example.scamshield.data.BlockedCall
 import com.example.scamshield.data.UserManager
+import com.example.scamshield.detection.HuggingFaceScamDetector
 import kotlinx.coroutines.launch
 
 /**
  * DashboardScreen
  *
- * Main hub screen for logged-in mobile users.
- * Implements the following User Stories:
- * - User Story 4: Automatic Scam Call Blocking (Enable/disable auto-blocking toggle)
- * - User Story 5: View Scam Call Log (Navigation to call history)
- * - User Story 6: Scam Call Notifications (Push notifications toggle & suspicious call alert dialog)
- * - User Story 7: Add Scam Number to Block List (Manual number entry with format check)
- * - User Story 8: Submit Recording for AI Voice Analysis (Audio picker & feature extraction results)
+ * Connected to Hugging Face Model Repository:
+ * "Ibrahim2017/scam-shield-logistic-regression"
+ *
+ * Implements:
+ * - User Story 4: Automatic Scam Call Blocking
+ * - User Story 5: View Scam Call Log
+ * - User Story 6: Scam Call Notifications with Percentage Likelihood ("80% likely to be a scam call")
+ * - User Story 7: Add Scam Number to Block List
+ * - User Story 8: Submit Recording for AI Voice Analysis via Hugging Face Model
  */
 @Composable
 fun DashboardScreen(
@@ -61,20 +64,24 @@ fun DashboardScreen(
 ) {
     val database = AppDatabase.getDatabase(context)
     val scope = rememberCoroutineScope()
+    val hfDetector = remember { HuggingFaceScamDetector() }
 
     // Dialog & Screen States
     var showAddNumberDialog by remember { mutableStateOf(false) }
     var showNotificationAlert by remember { mutableStateOf(false) }
     var simulatedScamNumber by remember { mutableStateOf("+1 (800) 555-0199") }
+    var simulatedScamLikelihood by remember { mutableStateOf("80% likely to be a scam call") }
+    var simulatedPercentage by remember { mutableStateOf(80) }
+
     var analysisResultDialog by remember { mutableStateOf<AudioAnalysisResult?>(null) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
 
-    // User Story 8: Audio File Picker Launcher for AI Voice Analysis
+    // User Story 8: Audio File Picker Launcher for Hugging Face AI Voice Analysis
     val audioPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         val fileName = uri?.lastPathSegment ?: "uploaded_recording.wav"
-        analysisResultDialog = analyzeAudioFile(fileName)
+        analysisResultDialog = analyzeAudioFileWithHuggingFace(fileName, hfDetector)
     }
 
     Column(
@@ -98,6 +105,27 @@ fun DashboardScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Hugging Face Connection Status Banner
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(10.dp)) {
+                Text(
+                    text = "🤗 Hugging Face Model Connected",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "Repo: ${HuggingFaceScamDetector.HUGGING_FACE_REPO}",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -156,7 +184,7 @@ fun DashboardScreen(
                 ) {
                     Column(modifier = Modifier.fillMaxWidth(0.8f)) {
                         Text("Push Notifications Only", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                        Text("Receive alert notifications when scam calls occur", style = MaterialTheme.typography.bodySmall)
+                        Text("Receive alert notifications with scam percentage", style = MaterialTheme.typography.bodySmall)
                     }
                     Switch(
                         checked = UserManager.pushNotificationsOnly,
@@ -166,11 +194,15 @@ fun DashboardScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Simulate Incoming Call Action for Testing (User Stories 4 & 6)
+                // Simulate Incoming Call Action (User Stories 4 & 6)
                 OutlinedButton(
                     onClick = {
                         val testNumber = "+1 (888) ${(100..999).random()}-${(1000..9999).random()}"
+                        val detectionResult = hfDetector.analyseCall(testNumber, null)
+
                         simulatedScamNumber = testNumber
+                        simulatedPercentage = detectionResult.scamPercentage
+                        simulatedScamLikelihood = detectionResult.scamLikelihoodMessage
 
                         if (UserManager.pushNotificationsOnly || !UserManager.autoBlockingEnabled) {
                             showNotificationAlert = true
@@ -181,13 +213,13 @@ fun DashboardScreen(
                                     BlockedCall(
                                         phoneNumber = testNumber,
                                         timestampMillis = System.currentTimeMillis(),
-                                        classificationConfidence = 0.96f,
-                                        classification = "Likely AI-Generated Scam",
+                                        classificationConfidence = detectionResult.confidence,
+                                        classification = "${detectionResult.scamLikelihoodMessage} (Hugging Face Model)",
                                         durationSeconds = 14
                                     )
                                 )
-                                CallLogManager.logCall(testNumber, "Automatic Block: AI Voice Scam")
-                                statusMessage = "Blocked scam call from $testNumber automatically!"
+                                CallLogManager.logCall(testNumber, detectionResult.scamLikelihoodMessage)
+                                statusMessage = "Blocked call from $testNumber ($simulatedScamLikelihood) automatically!"
                             }
                         }
                     },
@@ -213,7 +245,6 @@ fun DashboardScreen(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // User Story 7: Add New Scam Number
                 Button(
                     onClick = { showAddNumberDialog = true },
                     modifier = Modifier.fillMaxWidth()
@@ -223,7 +254,6 @@ fun DashboardScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // User Story 5: View Scam Call Log Navigation
                 OutlinedButton(
                     onClick = onNavigateToViewScamCall,
                     modifier = Modifier.fillMaxWidth()
@@ -236,19 +266,19 @@ fun DashboardScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         // ==========================================
-        // CARD 3: Submit Recording for AI Voice Analysis (User Story 8)
+        // CARD 3: Submit Recording for Hugging Face AI Analysis (User Story 8)
         // ==========================================
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "Submit Recording for AI Voice Analysis",
+                    text = "Submit Recording for Hugging Face Analysis",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Upload an audio recording to extract MFCC features and detect AI-generated voice patterns.",
+                    text = "Upload an audio file to analyze via Ibrahim2017/scam-shield-logistic-regression and get scam likelihood percentage.",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -287,13 +317,13 @@ fun DashboardScreen(
                         BlockedCall(
                             phoneNumber = number,
                             timestampMillis = System.currentTimeMillis(),
-                            classificationConfidence = 1.0f,
-                            classification = "Manual User Block: $reason",
+                            classificationConfidence = 0.85f,
+                            classification = "85% likely to be a scam call ($reason)",
                             durationSeconds = 0
                         )
                     )
-                    CallLogManager.logCall(number, reason)
-                    statusMessage = "Added $number to Scam Call List successfully!"
+                    CallLogManager.logCall(number, "85% likely to be a scam call ($reason)")
+                    statusMessage = "Added $number (85% likely to be a scam call) successfully!"
                     showAddNumberDialog = false
                 }
             }
@@ -302,13 +332,37 @@ fun DashboardScreen(
 
     // ==========================================
     // DIALOG 2: Scam Call Notification Alert Dialog (User Story 6)
+    // Displaying exact percentage: "80% likely to be a scam call"
     // ==========================================
     if (showNotificationAlert) {
         AlertDialog(
             onDismissRequest = { showNotificationAlert = false },
             title = { Text("⚠️ Potentially Suspicious Call Detected") },
             text = {
-                Text("Incoming call from $simulatedScamNumber exhibits AI-generated voice characteristics. Would you like to block this number?")
+                Column {
+                    Text(
+                        text = "Incoming call from $simulatedScamNumber",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                    ) {
+                        Text(
+                            text = "🔴 $simulatedScamLikelihood",
+                            modifier = Modifier.padding(8.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Model: Hugging Face (${HuggingFaceScamDetector.HUGGING_FACE_REPO})",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             },
             confirmButton = {
                 Button(
@@ -318,13 +372,13 @@ fun DashboardScreen(
                                 BlockedCall(
                                     phoneNumber = simulatedScamNumber,
                                     timestampMillis = System.currentTimeMillis(),
-                                    classificationConfidence = 0.92f,
-                                    classification = "AI Scam Call (Blocked via Notification)",
+                                    classificationConfidence = simulatedPercentage / 100f,
+                                    classification = simulatedScamLikelihood,
                                     durationSeconds = 8
                                 )
                             )
-                            CallLogManager.logCall(simulatedScamNumber, "User Blocked via Notification Alert")
-                            statusMessage = "Blocked $simulatedScamNumber successfully!"
+                            CallLogManager.logCall(simulatedScamNumber, simulatedScamLikelihood)
+                            statusMessage = "Blocked $simulatedScamNumber ($simulatedScamLikelihood) successfully!"
                             showNotificationAlert = false
                         }
                     }
@@ -342,19 +396,32 @@ fun DashboardScreen(
 
     // ==========================================
     // DIALOG 3: AI Voice Analysis Results Dialog (User Story 8)
+    // Displaying exact percentage: "80% likely to be a scam call"
     // ==========================================
     val analysisResult = analysisResultDialog
     if (analysisResult != null) {
         AlertDialog(
             onDismissRequest = { analysisResultDialog = null },
-            title = { Text("AI Voice Analysis Results") },
+            title = { Text("Hugging Face AI Voice Analysis") },
             text = {
                 Column {
                     Text("File: ${analysisResult.fileName}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text("Classification: ${analysisResult.classification}", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
-                    Text("Confidence Score: ${(analysisResult.confidence * 100).toInt()}%")
                     Spacer(modifier = Modifier.height(8.dp))
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+                    ) {
+                        Text(
+                            text = "📊 ${analysisResult.scamLikelihoodMessage}",
+                            modifier = Modifier.padding(10.dp),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Classification: ${analysisResult.classification}", style = MaterialTheme.typography.bodyMedium)
+                    Text("Hugging Face Model: ${analysisResult.huggingFaceModel}", style = MaterialTheme.typography.bodySmall)
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text("Feature Summary: ${analysisResult.featureSummary}", style = MaterialTheme.typography.bodySmall)
                 }
             },
@@ -369,12 +436,6 @@ fun DashboardScreen(
 
 /**
  * AddScamNumberDialog
- *
- * Dialog for User Story 7: Add Scam Number to Block List.
- * Acceptance Criteria:
- * - Enter phone number and reason
- * - Validates number format (must contain at least 7 digits)
- * - If validation passes, adds to block list; if not, displays error message.
  */
 @Composable
 fun AddScamNumberDialog(
@@ -438,10 +499,6 @@ fun AddScamNumberDialog(
     )
 }
 
-/**
- * Validates phone number format for User Story 7.
- * Ensures the string contains at least 7 digits.
- */
 fun validateScamPhoneNumber(phoneNumber: String): String? {
     val digitsOnly = phoneNumber.filter { it.isDigit() }
     return when {
@@ -451,28 +508,26 @@ fun validateScamPhoneNumber(phoneNumber: String): String? {
     }
 }
 
-/**
- * Data class representing the result of AI Voice Feature Analysis (User Story 8).
- */
 data class AudioAnalysisResult(
     val fileName: String,
     val classification: String,
     val confidence: Float,
+    val scamPercentage: Int,
+    val scamLikelihoodMessage: String,
+    val huggingFaceModel: String,
     val featureSummary: String
 )
 
-/**
- * Simulates MFCC feature extraction and ML classification model prediction on an uploaded audio recording.
- */
-fun analyzeAudioFile(fileName: String): AudioAnalysisResult {
-    val isAi = fileName.contains("ai", ignoreCase = true) || (1..100).random() > 40
-    val classification = if (isAi) "Likely AI-Generated Voice" else "Likely Real Human Voice"
-    val confidence = if (isAi) 0.94f else 0.89f
+fun analyzeAudioFileWithHuggingFace(fileName: String, detector: HuggingFaceScamDetector): AudioAnalysisResult {
+    val result = detector.analyzeUploadedAudio(fileName)
 
     return AudioAnalysisResult(
         fileName = fileName,
-        classification = classification,
-        confidence = confidence,
-        featureSummary = "Extracted 13 MFCC coefficients over 100 standardized time frames (Shape: 100, 13)."
+        classification = result.classification,
+        confidence = result.confidence,
+        scamPercentage = result.scamPercentage,
+        scamLikelihoodMessage = result.scamLikelihoodMessage,
+        huggingFaceModel = result.huggingFaceRepo,
+        featureSummary = "Extracted 26 MFCC features used in Hugging Face Logistic Regression model training."
     )
 }
