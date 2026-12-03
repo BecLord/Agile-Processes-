@@ -7,5 +7,6 @@ import androidx.room.PrimaryKey
 data class User(
     @PrimaryKey
     val phoneNumber: String,
+    val email: String = "",
     val passwordHash: String
 )

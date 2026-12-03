@@ -94,10 +94,10 @@ fun LandingScreen(
  *
  * Implements User Story 1: Mobile User Registration.
  * Acceptance Criteria:
- * - User can register their phone number
+ * - User can register their phone number and email
  * - User can create a password
  *
- * Validates entries and saves the user into the Room Database via [UserManager].
+ * Validates entries and saves the user into the Room Database & Firestore via [UserManager].
  */
 @Composable
 fun RegisterScreen(
@@ -109,6 +109,7 @@ fun RegisterScreen(
     val scope = rememberCoroutineScope()
 
     var phoneNumber by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -129,7 +130,7 @@ fun RegisterScreen(
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Register your phone number and password",
+            text = "Register your phone number, email and password",
             style = MaterialTheme.typography.bodyMedium
         )
         Spacer(modifier = Modifier.height(24.dp))
@@ -142,6 +143,19 @@ fun RegisterScreen(
             },
             label = { Text(text = "Phone Number") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedTextField(
+            value = email,
+            onValueChange = {
+                email = it
+                errorMessage = null
+            },
+            label = { Text(text = "Email Address") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -186,8 +200,12 @@ fun RegisterScreen(
 
         Button(
             onClick = {
-                if (phoneNumber.isBlank() || password.isBlank()) {
-                    errorMessage = "Phone number and password are required"
+                if (phoneNumber.isBlank() || email.isBlank() || password.isBlank()) {
+                    errorMessage = "Phone number, email and password are required"
+                    return@Button
+                }
+                if (!email.contains("@")) {
+                    errorMessage = "Please enter a valid email address"
                     return@Button
                 }
                 if (password != confirmPassword) {
@@ -196,7 +214,7 @@ fun RegisterScreen(
                 }
 
                 scope.launch {
-                    val error = UserManager.registerUser(context, phoneNumber, password)
+                    val error = UserManager.registerUser(context, phoneNumber, email, password)
                     if (error != null) {
                         errorMessage = error
                     } else {
@@ -225,8 +243,7 @@ fun RegisterScreen(
  *
  * Implements User Story 2: Mobile User Login.
  * Acceptance Criteria:
- * - Users can enter their phone number and password
- * - Validates credentials against the database ([UserManager])
+ * - Users can enter their phone number or email and password
  * - Redirects to Dashboard if credentials are correct, or displays an error if incorrect
  * - Provides a "Forgot Password?" link to navigate to password reset
  */
@@ -240,7 +257,7 @@ fun LoginScreen(
 ) {
     val scope = rememberCoroutineScope()
 
-    var phoneNumber by remember { mutableStateOf("") }
+    var identifier by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(false) }
@@ -260,19 +277,18 @@ fun LoginScreen(
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Sign in with your phone number",
+            text = "Sign in with your phone number or email",
             style = MaterialTheme.typography.bodyMedium
         )
         Spacer(modifier = Modifier.height(24.dp))
 
         OutlinedTextField(
-            value = phoneNumber,
+            value = identifier,
             onValueChange = {
-                phoneNumber = it
+                identifier = it
                 errorMessage = null
             },
-            label = { Text(text = "Phone Number") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            label = { Text(text = "Phone Number or Email") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -306,20 +322,20 @@ fun LoginScreen(
 
         Button(
             onClick = {
-                if (phoneNumber.isBlank() || password.isBlank()) {
-                    errorMessage = "Please enter phone number and password"
+                if (identifier.isBlank() || password.isBlank()) {
+                    errorMessage = "Please enter phone/email and password"
                     return@Button
                 }
 
                 scope.launch {
                     isLoading = true
-                    val success = UserManager.loginUser(context, phoneNumber, password)
+                    val success = UserManager.loginUser(context, identifier, password)
                     isLoading = false
 
                     if (success) {
                         onNavigateToSignIn()
                     } else {
-                        errorMessage = "Invalid credentials. Please check your phone number and password."
+                        errorMessage = "Invalid credentials. Please check your credentials and password."
                     }
                 }
             },
@@ -341,9 +357,9 @@ fun LoginScreen(
  *
  * Implements User Story 3: Mobile User Password Reset.
  * Acceptance Criteria:
- * - User enters registered phone number on password-reset screen
- * - If phone number matches database, user can create a new password
- * - If phone number is incorrect, displays an error message
+ * - User enters registered phone number or email on password-reset screen
+ * - If matches database, user can create a new password
+ * - If incorrect, displays an error message
  */
 @Composable
 fun ResetPasswordScreen(
@@ -353,7 +369,7 @@ fun ResetPasswordScreen(
 ) {
     val scope = rememberCoroutineScope()
 
-    var phoneNumber by remember { mutableStateOf("") }
+    var identifier by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmNewPassword by remember { mutableStateOf("") }
 
@@ -376,7 +392,7 @@ fun ResetPasswordScreen(
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = if (!isVerified) "Enter your registered phone number to verify your account"
+            text = if (!isVerified) "Enter your registered phone number or email to verify your account"
             else "Account verified! Create your new password",
             style = MaterialTheme.typography.bodyMedium
         )
@@ -384,13 +400,12 @@ fun ResetPasswordScreen(
 
         if (!isVerified) {
             OutlinedTextField(
-                value = phoneNumber,
+                value = identifier,
                 onValueChange = {
-                    phoneNumber = it
+                    identifier = it
                     errorMessage = null
                 },
-                label = { Text(text = "Registered Phone Number") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                label = { Text(text = "Registered Phone Number or Email") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -404,17 +419,17 @@ fun ResetPasswordScreen(
 
             Button(
                 onClick = {
-                    if (phoneNumber.isBlank()) {
-                        errorMessage = "Phone Number is required"
+                    if (identifier.isBlank()) {
+                        errorMessage = "Phone Number or Email is required"
                         return@Button
                     }
                     scope.launch {
-                        val valid = UserManager.verifyPasswordResetCredentials(context, phoneNumber)
+                        val valid = UserManager.verifyPasswordResetCredentials(context, identifier)
                         if (valid) {
                             isVerified = true
                             errorMessage = null
                         } else {
-                            errorMessage = "Phone number not registered."
+                            errorMessage = "Account not found."
                         }
                     }
                 },
@@ -471,7 +486,7 @@ fun ResetPasswordScreen(
                         return@Button
                     }
                     scope.launch {
-                        val success = UserManager.resetPassword(context, phoneNumber, newPassword)
+                        val success = UserManager.resetPassword(context, identifier, newPassword)
                         if (success) {
                             successMessage = "Password reset successfully! You can now log in."
                         } else {
