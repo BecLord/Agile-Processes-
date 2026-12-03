@@ -41,6 +41,20 @@ object UserManager {
                 )
                 db.userDao().insertUser(newUser)
                 inMemoryUsers[trimmedPhone] = newUser
+
+                // Sync to Firebase Firestore so admin website displays it
+                try {
+                    val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                    val userMap = mapOf(
+                        "phoneNumber" to trimmedPhone,
+                        "name" to "Mobile User",
+                        "email" to "$trimmedPhone@mobile.user",
+                        "status" to "Active"
+                    )
+                    firestore.collection("users").document(trimmedPhone).set(userMap)
+                } catch (ignored: Exception) {
+                }
+
                 null // Success
             } catch (e: Exception) {
                 // In-memory fallback
@@ -49,6 +63,19 @@ object UserManager {
                 } else {
                     val newUser = User(phoneNumber = trimmedPhone, passwordHash = password)
                     inMemoryUsers[trimmedPhone] = newUser
+
+                    try {
+                        val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                        val userMap = mapOf(
+                            "phoneNumber" to trimmedPhone,
+                            "name" to "Mobile User",
+                            "email" to "$trimmedPhone@mobile.user",
+                            "status" to "Active"
+                        )
+                        firestore.collection("users").document(trimmedPhone).set(userMap)
+                    } catch (ignored: Exception) {
+                    }
+
                     null // Success
                 }
             }
