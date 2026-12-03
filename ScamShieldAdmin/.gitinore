@@ -1,0 +1,18 @@
+
+# python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# firebase credentials
+serviceAccountKey.json
+*-firebase-adminsdk-*.json
+
+# mac files
+.DS_Store
