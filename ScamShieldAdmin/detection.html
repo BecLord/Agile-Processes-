@@ -27,6 +27,25 @@
         <h1>AI Voice Detection</h1>
         <p>View results from the Scam Shield voice detection models.</p>
 
+        
+    <div class="card">
+        <h3>Analyse Audio Recording</h3>
+        <p>Upload a WAV recording to check whether the voice is human or AI-generated.</p>
+
+        <input type="file" id="audioFile" accept=".wav,audio/wav">
+
+        <button id="analyseButton">Analyse Recording</button>
+
+        <p id="analysisMessage"></p>
+
+        <div id="analysisResult" style="display: none;">
+            <h3>Detection Result</h3>
+            <p id="predictionResult"></p>
+            <p id="predictionConfidence"></p>
+        </div>
+    </div>
+
+
         <div class="card">
             <h3>Total Recordings Analysed</h3>
             <h2 id="totalDetections">0</h2>
