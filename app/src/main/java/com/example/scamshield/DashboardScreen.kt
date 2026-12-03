@@ -294,6 +294,11 @@ fun DashboardScreen(
             }
         }
 
+        // ==========================================
+        // CARD 4: ML Model Performance & Evaluation Comparison Table
+        // ==========================================
+        com.example.scamshield.ui.ModelComparisonCard()
+
         Spacer(modifier = Modifier.height(24.dp))
 
         OutlinedButton(

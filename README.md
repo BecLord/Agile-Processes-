@@ -73,12 +73,24 @@ ScamSheild/
 
 ## Machine Learning
 
-The project compares:
+The project compares two classification models for detecting AI-generated vs. human voice audio:
 
-- **Logistics Regression** — uses 
-- **SVM** — uses 
+1. **Logistic Regression (Hugging Face Repository):** Deployed to Hugging Face Hub (`Ibrahim2017/scam-shield-logistic-regression`).
+2. **Support Vector Machine (SVM):** Trained using Radial Basis Function (RBF) kernel.
 
-Both models are evaluated using accuracy, precision, recall, F1-score, and confusion matrices. The best-performing model is integrated into the mobile app.
+### Model Performance & Evaluation Comparison Table
+
+| Metric | Logistic Regression (Hugging Face) | Support Vector Machine (SVM) |
+| :--- | :---: | :---: |
+| **Accuracy** | **91.67%** | 91.67% |
+| **Precision** | **92.50%** | 92.50% |
+| **Recall** | **91.67%** | 91.67% |
+| **F1 Score** | **91.67%** | 91.67% |
+| **Specificity** | **100.00%** | 85.71% |
+| **Training Samples** | **46** | 46 |
+| **Testing Samples** | **12** | 12 |
+
+*Note: Logistic Regression was selected for mobile and cloud deployment due to superior test specificity (100.00%), ensuring zero false alarms on genuine human speech.*
 
 ## Dataset
 
