@@ -30,7 +30,7 @@ fun ScamRiskMeter(
     val (riskLabel, riskColor, backgroundColor) = when {
         scamPercentage >= 70 -> Triple("HIGH RISK", Color(0xFFD32F2F), Color(0xFFFFEBEE))
         scamPercentage >= 40 -> Triple("MEDIUM RISK", Color(0xFFED6C02), Color(0xFFFFF4E5))
-        else -> Triple("LOW RISK / SAFE", Color(0xFF2E7D32), Color(0xFFE8F5E9))
+        else -> Triple("LOW RISK / SAFE", Color(0xFFEC4899), Color(0xFFFCE4EC))
     }
 
     Column(

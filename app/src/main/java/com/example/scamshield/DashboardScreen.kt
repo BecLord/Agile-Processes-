@@ -4,36 +4,22 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.scamshield.data.AppDatabase
@@ -47,20 +33,14 @@ import kotlinx.coroutines.launch
 /**
  * DashboardScreen
  *
- * Connected to Hugging Face Model Repository:
- * "Ibrahim2017/scam-shield-logistic-regression"
- *
- * Implements:
- * - User Story 4: Automatic Scam Call Blocking
- * - User Story 5: View Scam Call Log
- * - User Story 6: Scam Call Notifications with Percentage Likelihood ("80% likely to be a scam call")
- * - User Story 7: Add Scam Number to Block List
- * - User Story 8: Submit Recording for AI Voice Analysis via Hugging Face Model
+ * Visually pleasing, user-friendly security dashboard for Scam Shield.
+ * Displays the app Logo, protection status, settings, and discrete model metrics link.
  */
 @Composable
 fun DashboardScreen(
     context: Context = LocalContext.current,
     onNavigateToViewScamCall: () -> Unit = {},
+    onNavigateToModelComparison: () -> Unit = {},
     onLogout: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -68,7 +48,7 @@ fun DashboardScreen(
     val scope = rememberCoroutineScope()
     val hfDetector = remember { HuggingFaceScamDetector() }
 
-    // Dialog & Screen States
+    // Screen States
     var showAddNumberDialog by remember { mutableStateOf(false) }
     var showNotificationAlert by remember { mutableStateOf(false) }
     var simulatedScamNumber by remember { mutableStateOf("+1 (800) 555-0199") }
@@ -78,243 +58,307 @@ fun DashboardScreen(
     var analysisResultDialog by remember { mutableStateOf<AudioAnalysisResult?>(null) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
 
-    // User Story 8: Audio File Picker Launcher for Hugging Face AI Voice Analysis
     val audioPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        val fileName = uri?.lastPathSegment ?: "uploaded_recording.wav"
-        analysisResultDialog = analyzeAudioFileWithHuggingFace(fileName, hfDetector)
+        val rawName = uri?.lastPathSegment ?: "recording.wav"
+        val fileName = when {
+            rawName.contains("/") -> rawName.substringAfterLast("/")
+            rawName.startsWith("raw:") -> rawName.substringAfter("raw:")
+            else -> rawName
+        }
+        val displayName = if (fileName.contains(".")) fileName else "$fileName.wav"
+        analysisResultDialog = analyzeAudioFileConsumer(displayName, hfDetector)
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+    Box(
+        modifier = modifier.fillMaxSize()
     ) {
-        Text(
-            text = "Scam Shield Dashboard",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold
-        )
-
-        val currentUser = UserManager.currentUser
-        if (currentUser != null) {
-            Text(
-                text = "Welcome, ${currentUser.username} (${currentUser.phoneNumber})",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Hugging Face Connection Status Banner
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(modifier = Modifier.padding(10.dp)) {
-                Text(
-                    text = "🤗 Hugging Face Model Connected",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = "Repo: ${HuggingFaceScamDetector.HUGGING_FACE_REPO}",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        statusMessage?.let { msg ->
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                modifier = Modifier.fillMaxWidth()
+            // HERO CARD: Protection Status with Centered App Logo & Status Badge
+            ElevatedCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)
             ) {
-                Text(
-                    text = msg,
-                    modifier = Modifier.padding(12.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-        }
-
-        // ==========================================
-        // CARD 1: Protection & Settings Toggles (User Stories 4 & 6)
-        // ==========================================
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "Protection & Notification Settings",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // User Story 4: Automatic Scam Call Blocking Toggle
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth(0.8f)) {
-                        Text("Automatic Scam Blocking", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                        Text("Block identified scam calls automatically", style = MaterialTheme.typography.bodySmall)
-                    }
-                    Switch(
-                        checked = UserManager.autoBlockingEnabled,
-                        onCheckedChange = { UserManager.autoBlockingEnabled = it }
-                    )
-                }
-
-                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-
-                // User Story 6: Push Notifications Only Toggle
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth(0.8f)) {
-                        Text("Push Notifications Only", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                        Text("Receive alert notifications with scam percentage", style = MaterialTheme.typography.bodySmall)
-                    }
-                    Switch(
-                        checked = UserManager.pushNotificationsOnly,
-                        onCheckedChange = { UserManager.pushNotificationsOnly = it }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Simulate Incoming Call Action (User Stories 4 & 6)
-                OutlinedButton(
-                    onClick = {
-                        val testNumber = "+1 (888) ${(100..999).random()}-${(1000..9999).random()}"
-                        val detectionResult = hfDetector.analyseCall(testNumber, null)
-
-                        simulatedScamNumber = testNumber
-                        simulatedPercentage = detectionResult.scamPercentage
-                        simulatedScamLikelihood = detectionResult.scamLikelihoodMessage
-
-                        if (UserManager.pushNotificationsOnly || !UserManager.autoBlockingEnabled) {
-                            showNotificationAlert = true
-                        } else {
-                            // Automatic Blocking Enabled
-                            scope.launch {
-                                database.blockedCallDao().insertBlockedCall(
-                                    BlockedCall(
-                                        phoneNumber = testNumber,
-                                        timestampMillis = System.currentTimeMillis(),
-                                        classificationConfidence = detectionResult.confidence,
-                                        classification = "${detectionResult.scamLikelihoodMessage} (Hugging Face Model)",
-                                        durationSeconds = 14
-                                    )
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = Color.White,
+                            shadowElevation = 2.dp,
+                            modifier = Modifier.size(100.dp)
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(10.dp)
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.logo),
+                                    contentDescription = "Scam Shield Logo",
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Fit
                                 )
-                                CallLogManager.logCall(testNumber, detectionResult.scamLikelihoodMessage)
-                                statusMessage = "Blocked call from $testNumber ($simulatedScamLikelihood) automatically!"
                             }
                         }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Simulate Incoming Scam Call")
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text(
+                        text = "Your Phone is Protected",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+
+                    val currentUser = UserManager.currentUser
+                    if (currentUser != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Active User: ${currentUser.phoneNumber}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Active Protection Pill Badge (Theme Pink - No Green)
+                    Surface(
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = CircleShape
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(text = "🛡️", style = MaterialTheme.typography.labelSmall)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (UserManager.pushNotificationsOnly) "Bot Notification Alerts Active" else "Real-Time AI Shield Active",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                    }
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-        // ==========================================
-        // CARD 2: Add Scam Number & Scam Log Actions (User Stories 5 & 7)
-        // ==========================================
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            statusMessage?.let { msg ->
+                ElevatedCard(
+                    colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = msg,
+                        modifier = Modifier.padding(14.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            // CARD 1: Protection Settings
+            ElevatedCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Text(
+                        text = "Protection Settings",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Mode 1: Auto-block
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth(0.78f)) {
+                            Text("Block Scam Calls Automatically", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                            Text("Filter out suspicious numbers in real-time", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(
+                            checked = UserManager.autoBlockingEnabled && !UserManager.pushNotificationsOnly,
+                            onCheckedChange = { isChecked ->
+                                UserManager.autoBlockingEnabled = isChecked
+                                if (isChecked) {
+                                    UserManager.pushNotificationsOnly = false
+                                }
+                            }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Mode 2: Receive Notification if it seems like a bot (instead of block)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth(0.78f)) {
+                            Text("Receive Notification If Bot Detected", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                            Text("Alert me if a call seems like a bot (instead of blocking)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(
+                            checked = UserManager.pushNotificationsOnly,
+                            onCheckedChange = { isChecked ->
+                                UserManager.pushNotificationsOnly = isChecked
+                                if (isChecked) {
+                                    UserManager.autoBlockingEnabled = false
+                                }
+                            }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    OutlinedButton(
+                        onClick = {
+                            val testNumber = "+1 (888) ${(100..999).random()}-${(1000..9999).random()}"
+                            val detectionResult = hfDetector.analyseCall(testNumber, null)
+
+                            simulatedScamNumber = testNumber
+                            simulatedPercentage = detectionResult.scamPercentage
+                            simulatedScamLikelihood = "${detectionResult.scamPercentage}% likely to be a scam call"
+
+                            if (UserManager.pushNotificationsOnly || !UserManager.autoBlockingEnabled) {
+                                showNotificationAlert = true
+                            } else {
+                                scope.launch {
+                                    database.blockedCallDao().insertBlockedCall(
+                                        BlockedCall(
+                                            phoneNumber = testNumber,
+                                            timestampMillis = System.currentTimeMillis(),
+                                            classificationConfidence = detectionResult.confidence,
+                                            classification = "Scam Call Detected",
+                                            durationSeconds = 14
+                                        )
+                                    )
+                                    CallLogManager.logCall(testNumber, "Blocked Scam Call")
+                                    statusMessage = "Blocked call from $testNumber ($simulatedScamLikelihood) automatically!"
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Test Call Simulation")
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // CARD 2: Analyze Call Recording
+            ElevatedCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Text(
+                        text = "Analyze a Call Recording",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Select an audio file to analyze for AI voice features.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Button(
+                        onClick = { audioPickerLauncher.launch("audio/*") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Upload Audio File")
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Discrete Link to Model Comparison Tables & Confusion Matrix
+            TextButton(
+                onClick = onNavigateToModelComparison
+            ) {
                 Text(
-                    text = "Scam Number Management",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    text = "📊 View Model Performance & Confusion Matrix",
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Button(
-                    onClick = { showAddNumberDialog = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Add New Scam Number")
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                OutlinedButton(
-                    onClick = onNavigateToViewScamCall,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("View Scam Call Log")
-                }
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            TextButton(
+                onClick = {
+                    UserManager.logout()
+                    onLogout()
+                }
+            ) {
+                Text(text = "Sign Out", color = MaterialTheme.colorScheme.error)
+            }
+
+            Spacer(modifier = Modifier.height(48.dp))
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // ==========================================
-        // CARD 3: Submit Recording for Hugging Face AI Analysis (User Story 8)
-        // ==========================================
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "Submit Recording for Hugging Face Analysis",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Upload an audio file to analyze via Ibrahim2017/scam-shield-logistic-regression and get scam likelihood percentage.",
-                    style = MaterialTheme.typography.bodySmall
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Button(
-                    onClick = { audioPickerLauncher.launch("audio/*") },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Select & Analyze Audio File")
-                }
-            }
-        }
-
-        // ==========================================
-        // CARD 4: ML Model Performance & Evaluation Comparison Table
-        // ==========================================
-        com.example.scamshield.ui.ModelComparisonCard()
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        OutlinedButton(
-            onClick = {
-                UserManager.logout()
-                onLogout()
-            },
-            modifier = Modifier.fillMaxWidth()
+        // Floating Action Button
+        FloatingActionButton(
+            onClick = { showAddNumberDialog = true },
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = Color.White,
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
         ) {
-            Text(text = "Sign Out")
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "+ Block Number", fontWeight = FontWeight.Bold)
+            }
         }
     }
 
-    // ==========================================
-    // DIALOG 1: Add Scam Number Dialog (User Story 7)
-    // ==========================================
+    // DIALOG 1: Add Scam Number Dialog
     if (showAddNumberDialog) {
         AddScamNumberDialog(
             onDismiss = { showAddNumberDialog = false },
@@ -325,26 +369,23 @@ fun DashboardScreen(
                             phoneNumber = number,
                             timestampMillis = System.currentTimeMillis(),
                             classificationConfidence = 0.85f,
-                            classification = "85% likely to be a scam call ($reason)",
+                            classification = "Scam Number ($reason)",
                             durationSeconds = 0
                         )
                     )
-                    CallLogManager.logCall(number, "85% likely to be a scam call ($reason)")
-                    statusMessage = "Added $number (85% likely to be a scam call) successfully!"
+                    CallLogManager.logCall(number, reason)
+                    statusMessage = "Added $number to block list!"
                     showAddNumberDialog = false
                 }
             }
         )
     }
 
-    // ==========================================
-    // DIALOG 2: Scam Call Notification Alert Dialog (User Story 6)
-    // Displaying exact percentage: "80% likely to be a scam call" with ScamRiskMeter
-    // ==========================================
+    // DIALOG 2: Scam Call Notification Alert Dialog
     if (showNotificationAlert) {
         AlertDialog(
             onDismissRequest = { showNotificationAlert = false },
-            title = { Text("⚠️ Potentially Suspicious Call Detected") },
+            title = { Text("⚠️ Suspicious Call Alert") },
             text = {
                 Column {
                     Text(
@@ -354,11 +395,6 @@ fun DashboardScreen(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     ScamRiskMeter(scamPercentage = simulatedPercentage)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Model: Hugging Face (${HuggingFaceScamDetector.HUGGING_FACE_REPO})",
-                        style = MaterialTheme.typography.bodySmall
-                    )
                 }
             },
             confirmButton = {
@@ -375,7 +411,7 @@ fun DashboardScreen(
                                 )
                             )
                             CallLogManager.logCall(simulatedScamNumber, simulatedScamLikelihood)
-                            statusMessage = "Blocked $simulatedScamNumber ($simulatedScamLikelihood) successfully!"
+                            statusMessage = "Blocked $simulatedScamNumber successfully!"
                             showNotificationAlert = false
                         }
                     }
@@ -391,15 +427,12 @@ fun DashboardScreen(
         )
     }
 
-    // ==========================================
-    // DIALOG 3: AI Voice Analysis Results Dialog (User Story 8)
-    // Displaying exact percentage and Audio Waveform Visualizer
-    // ==========================================
+    // DIALOG 3: Audio Voice Analysis Result Dialog
     val analysisResult = analysisResultDialog
     if (analysisResult != null) {
         AlertDialog(
             onDismissRequest = { analysisResultDialog = null },
-            title = { Text("Hugging Face AI Voice Analysis") },
+            title = { Text("Voice Analysis Results") },
             text = {
                 Column {
                     Text("File: ${analysisResult.fileName}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
@@ -407,11 +440,6 @@ fun DashboardScreen(
                     ScamRiskMeter(scamPercentage = analysisResult.scamPercentage)
                     Spacer(modifier = Modifier.height(10.dp))
                     AudioWaveformVisualizer(fileName = analysisResult.fileName)
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text("Classification: ${analysisResult.classification}", style = MaterialTheme.typography.bodyMedium)
-                    Text("Hugging Face Model: ${analysisResult.huggingFaceModel}", style = MaterialTheme.typography.bodySmall)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text("Feature Summary: ${analysisResult.featureSummary}", style = MaterialTheme.typography.bodySmall)
                 }
             },
             confirmButton = {
@@ -437,7 +465,7 @@ fun AddScamNumberDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add New Scam Number") },
+        title = { Text("Add Scam Number") },
         text = {
             Column {
                 OutlinedTextField(
@@ -454,7 +482,7 @@ fun AddScamNumberDialog(
                 OutlinedTextField(
                     value = reason,
                     onValueChange = { reason = it },
-                    label = { Text("Reason (e.g., Robocall / AI Voice)") },
+                    label = { Text("Reason (e.g., Robocall / Spam)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -507,7 +535,7 @@ data class AudioAnalysisResult(
     val featureSummary: String
 )
 
-fun analyzeAudioFileWithHuggingFace(fileName: String, detector: HuggingFaceScamDetector): AudioAnalysisResult {
+fun analyzeAudioFileConsumer(fileName: String, detector: HuggingFaceScamDetector): AudioAnalysisResult {
     val result = detector.analyzeUploadedAudio(fileName)
 
     return AudioAnalysisResult(
@@ -516,7 +544,7 @@ fun analyzeAudioFileWithHuggingFace(fileName: String, detector: HuggingFaceScamD
         confidence = result.confidence,
         scamPercentage = result.scamPercentage,
         scamLikelihoodMessage = result.scamLikelihoodMessage,
-        huggingFaceModel = result.huggingFaceRepo,
-        featureSummary = "Extracted 26 MFCC features used in Hugging Face Logistic Regression model training."
+        huggingFaceModel = "Scam Shield Security Engine",
+        featureSummary = "Voice pattern analysis complete."
     )
 }

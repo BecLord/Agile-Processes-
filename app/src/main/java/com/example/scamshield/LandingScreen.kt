@@ -41,12 +41,24 @@ fun LandingScreen(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.logo),
-            contentDescription = "Scam Shield Logo",
-            modifier = Modifier.size(96.dp),
-            contentScale = ContentScale.Fit
-        )
+        Surface(
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+            color = androidx.compose.ui.graphics.Color.White,
+            shadowElevation = 2.dp,
+            modifier = Modifier.size(110.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.padding(12.dp)
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.logo),
+                    contentDescription = "Scam Shield Logo",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -82,7 +94,6 @@ fun LandingScreen(
  *
  * Implements User Story 1: Mobile User Registration.
  * Acceptance Criteria:
- * - User can create a username
  * - User can register their phone number
  * - User can create a password
  *
@@ -97,7 +108,6 @@ fun RegisterScreen(
 ) {
     val scope = rememberCoroutineScope()
 
-    var username by remember { mutableStateOf("") }
     var phoneNumber by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
@@ -119,22 +129,10 @@ fun RegisterScreen(
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Register your username, phone number, and password",
+            text = "Register your phone number and password",
             style = MaterialTheme.typography.bodyMedium
         )
         Spacer(modifier = Modifier.height(24.dp))
-
-        OutlinedTextField(
-            value = username,
-            onValueChange = {
-                username = it
-                errorMessage = null
-            },
-            label = { Text(text = "Username") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(modifier = Modifier.height(12.dp))
 
         OutlinedTextField(
             value = phoneNumber,
@@ -188,8 +186,8 @@ fun RegisterScreen(
 
         Button(
             onClick = {
-                if (username.isBlank() || phoneNumber.isBlank() || password.isBlank()) {
-                    errorMessage = "All fields are required"
+                if (phoneNumber.isBlank() || password.isBlank()) {
+                    errorMessage = "Phone number and password are required"
                     return@Button
                 }
                 if (password != confirmPassword) {
@@ -198,7 +196,7 @@ fun RegisterScreen(
                 }
 
                 scope.launch {
-                    val error = UserManager.registerUser(context, username, phoneNumber, password)
+                    val error = UserManager.registerUser(context, phoneNumber, password)
                     if (error != null) {
                         errorMessage = error
                     } else {
@@ -227,7 +225,7 @@ fun RegisterScreen(
  *
  * Implements User Story 2: Mobile User Login.
  * Acceptance Criteria:
- * - Users can enter their username/phone and password
+ * - Users can enter their phone number and password
  * - Validates credentials against the database ([UserManager])
  * - Redirects to Dashboard if credentials are correct, or displays an error if incorrect
  * - Provides a "Forgot Password?" link to navigate to password reset
@@ -242,7 +240,7 @@ fun LoginScreen(
 ) {
     val scope = rememberCoroutineScope()
 
-    var usernameOrPhone by remember { mutableStateOf("") }
+    var phoneNumber by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(false) }
@@ -262,18 +260,19 @@ fun LoginScreen(
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Sign in with your username or phone number",
+            text = "Sign in with your phone number",
             style = MaterialTheme.typography.bodyMedium
         )
         Spacer(modifier = Modifier.height(24.dp))
 
         OutlinedTextField(
-            value = usernameOrPhone,
+            value = phoneNumber,
             onValueChange = {
-                usernameOrPhone = it
+                phoneNumber = it
                 errorMessage = null
             },
-            label = { Text(text = "Username or Phone Number") },
+            label = { Text(text = "Phone Number") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -307,20 +306,20 @@ fun LoginScreen(
 
         Button(
             onClick = {
-                if (usernameOrPhone.isBlank() || password.isBlank()) {
-                    errorMessage = "Please enter username/phone and password"
+                if (phoneNumber.isBlank() || password.isBlank()) {
+                    errorMessage = "Please enter phone number and password"
                     return@Button
                 }
 
                 scope.launch {
                     isLoading = true
-                    val success = UserManager.loginUser(context, usernameOrPhone, password)
+                    val success = UserManager.loginUser(context, phoneNumber, password)
                     isLoading = false
 
                     if (success) {
                         onNavigateToSignIn()
                     } else {
-                        errorMessage = "Invalid credentials. Please check your username/phone and password."
+                        errorMessage = "Invalid credentials. Please check your phone number and password."
                     }
                 }
             },
@@ -342,9 +341,9 @@ fun LoginScreen(
  *
  * Implements User Story 3: Mobile User Password Reset.
  * Acceptance Criteria:
- * - User enters username and phone number on password-reset screen
- * - If credentials match database, user can create a new password
- * - If credentials are incorrect, displays an error message
+ * - User enters registered phone number on password-reset screen
+ * - If phone number matches database, user can create a new password
+ * - If phone number is incorrect, displays an error message
  */
 @Composable
 fun ResetPasswordScreen(
@@ -354,7 +353,6 @@ fun ResetPasswordScreen(
 ) {
     val scope = rememberCoroutineScope()
 
-    var username by remember { mutableStateOf("") }
     var phoneNumber by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmNewPassword by remember { mutableStateOf("") }
@@ -378,25 +376,13 @@ fun ResetPasswordScreen(
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = if (!isVerified) "Enter your username and registered phone number to verify your account"
+            text = if (!isVerified) "Enter your registered phone number to verify your account"
             else "Account verified! Create your new password",
             style = MaterialTheme.typography.bodyMedium
         )
         Spacer(modifier = Modifier.height(24.dp))
 
         if (!isVerified) {
-            OutlinedTextField(
-                value = username,
-                onValueChange = {
-                    username = it
-                    errorMessage = null
-                },
-                label = { Text(text = "Username") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-
             OutlinedTextField(
                 value = phoneNumber,
                 onValueChange = {
@@ -418,17 +404,17 @@ fun ResetPasswordScreen(
 
             Button(
                 onClick = {
-                    if (username.isBlank() || phoneNumber.isBlank()) {
-                        errorMessage = "Username and Phone Number are required"
+                    if (phoneNumber.isBlank()) {
+                        errorMessage = "Phone Number is required"
                         return@Button
                     }
                     scope.launch {
-                        val valid = UserManager.verifyPasswordResetCredentials(context, username, phoneNumber)
+                        val valid = UserManager.verifyPasswordResetCredentials(context, phoneNumber)
                         if (valid) {
                             isVerified = true
                             errorMessage = null
                         } else {
-                            errorMessage = "Credentials incorrect. Username and phone number do not match."
+                            errorMessage = "Phone number not registered."
                         }
                     }
                 },
@@ -485,7 +471,7 @@ fun ResetPasswordScreen(
                         return@Button
                     }
                     scope.launch {
-                        val success = UserManager.resetPassword(context, username, newPassword)
+                        val success = UserManager.resetPassword(context, phoneNumber, newPassword)
                         if (success) {
                             successMessage = "Password reset successfully! You can now log in."
                         } else {

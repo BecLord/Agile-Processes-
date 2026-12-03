@@ -1,6 +1,5 @@
 package com.example.scamshield.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -12,35 +11,47 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
 private val LightColorScheme = lightColorScheme(
-    primary = PinkyRed,
-    secondary = PinkyRedDark,
-    tertiary = PinkyRedLight,
-    background = White,
-    surface = White,
+    primary = PinkPrimary,
+    secondary = PinkPrimaryDark,
+    tertiary = PinkTertiary,
+    background = PinkBackgroundLight,
+    surface = PinkSurfaceLight,
+    surfaceVariant = PinkSurfaceVariantLight,
     onPrimary = White,
     onSecondary = White,
     onTertiary = White,
-    onBackground = Charcoal,
-    onSurface = Charcoal
+    onBackground = PinkTextDark,
+    onSurface = PinkTextDark,
+    onSurfaceVariant = PinkTextDark,
+    primaryContainer = PinkContainer,
+    onPrimaryContainer = OnPinkContainer,
+    secondaryContainer = PinkSecondaryContainer,
+    errorContainer = ScamRedContainer,
+    onErrorContainer = CoralScamRed
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = PinkyRedLight,
-    secondary = PinkyRed,
-    tertiary = PinkyRedDark,
-    background = Charcoal,
-    surface = Charcoal,
-    onPrimary = Charcoal,
+    primary = PinkSecondary,
+    secondary = PinkPrimary,
+    tertiary = PinkTertiary,
+    background = PinkBackgroundDark,
+    surface = PinkSurfaceDark,
+    surfaceVariant = PinkSurfaceVariantDark,
+    onPrimary = White,
     onSecondary = White,
     onTertiary = White,
-    onBackground = White,
-    onSurface = White
+    onBackground = PinkContainer,
+    onSurface = PinkContainer,
+    onSurfaceVariant = PinkContainer,
+    primaryContainer = PinkSurfaceVariantDark,
+    onPrimaryContainer = PinkContainer,
+    errorContainer = ScamRedContainer,
+    onErrorContainer = CoralScamRed
 )
 
 @Composable
 fun ScamShieldTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Set dynamicColor to false by default so custom pinky-red & white theme is guaranteed
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {

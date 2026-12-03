@@ -12,14 +12,11 @@ interface UserDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertUser(user: User)
 
-    @Query("SELECT * FROM users WHERE username = :username LIMIT 1")
-    suspend fun getUserByUsername(username: String): User?
+    @Query("SELECT * FROM users WHERE phoneNumber = :phoneNumber LIMIT 1")
+    suspend fun getUserByPhone(phoneNumber: String): User?
 
-    @Query("SELECT * FROM users WHERE username = :username AND phoneNumber = :phoneNumber LIMIT 1")
-    suspend fun getUserByUsernameAndPhone(username: String, phoneNumber: String): User?
-
-    @Query("UPDATE users SET passwordHash = :newPasswordHash WHERE username = :username")
-    suspend fun updatePassword(username: String, newPasswordHash: String)
+    @Query("UPDATE users SET passwordHash = :newPasswordHash WHERE phoneNumber = :phoneNumber")
+    suspend fun updatePassword(phoneNumber: String, newPasswordHash: String)
 
     @Query("SELECT * FROM users")
     fun getAllUsers(): Flow<List<User>>

@@ -10,7 +10,7 @@ import kotlinx.coroutines.withContext
 object UserManager {
     // In-memory fallback cache so state works seamlessly immediately
     private val inMemoryUsers = mutableMapOf<String, User>(
-        "demo" to User(username = "demo", phoneNumber = "07123456789", passwordHash = "password123")
+        "07123456789" to User(phoneNumber = "07123456789", passwordHash = "password123")
     )
 
     var currentUser by mutableStateOf<User?>(null)
@@ -20,11 +20,9 @@ object UserManager {
     var autoBlockingEnabled by mutableStateOf(true)
     var pushNotificationsOnly by mutableStateOf(false)
 
-    suspend fun registerUser(context: Context, username: String, phoneNumber: String, password: String): String? {
-        val trimmedUsername = username.trim()
+    suspend fun registerUser(context: Context, phoneNumber: String, password: String): String? {
         val trimmedPhone = phoneNumber.trim()
 
-        if (trimmedUsername.isBlank()) return "Username cannot be empty"
         if (trimmedPhone.isBlank()) return "Phone number cannot be empty"
         if (password.isBlank()) return "Password cannot be empty"
         if (password.length < 4) return "Password must be at least 4 characters long"
@@ -32,43 +30,39 @@ object UserManager {
         return withContext(Dispatchers.IO) {
             try {
                 val db = AppDatabase.getDatabase(context)
-                val existingUser = db.userDao().getUserByUsername(trimmedUsername) ?: inMemoryUsers[trimmedUsername]
+                val existingUser = db.userDao().getUserByPhone(trimmedPhone) ?: inMemoryUsers[trimmedPhone]
                 if (existingUser != null) {
-                    return@withContext "Username '$trimmedUsername' is already taken"
+                    return@withContext "Phone number '$trimmedPhone' is already registered"
                 }
 
                 val newUser = User(
-                    username = trimmedUsername,
                     phoneNumber = trimmedPhone,
                     passwordHash = password
                 )
                 db.userDao().insertUser(newUser)
-                inMemoryUsers[trimmedUsername] = newUser
+                inMemoryUsers[trimmedPhone] = newUser
                 null // Success
             } catch (e: Exception) {
                 // In-memory fallback
-                if (inMemoryUsers.containsKey(trimmedUsername)) {
-                    "Username '$trimmedUsername' is already taken"
+                if (inMemoryUsers.containsKey(trimmedPhone)) {
+                    "Phone number '$trimmedPhone' is already registered"
                 } else {
-                    val newUser = User(username = trimmedUsername, phoneNumber = trimmedPhone, passwordHash = password)
-                    inMemoryUsers[trimmedUsername] = newUser
+                    val newUser = User(phoneNumber = trimmedPhone, passwordHash = password)
+                    inMemoryUsers[trimmedPhone] = newUser
                     null // Success
                 }
             }
         }
     }
 
-    suspend fun loginUser(context: Context, usernameOrPhone: String, password: String): Boolean {
-        val trimmedInput = usernameOrPhone.trim()
-        if (trimmedInput.isBlank() || password.isBlank()) return false
+    suspend fun loginUser(context: Context, phoneNumber: String, password: String): Boolean {
+        val trimmedPhone = phoneNumber.trim()
+        if (trimmedPhone.isBlank() || password.isBlank()) return false
 
         return withContext(Dispatchers.IO) {
             try {
                 val db = AppDatabase.getDatabase(context)
-                var user = db.userDao().getUserByUsername(trimmedInput)
-                if (user == null) {
-                    user = inMemoryUsers[trimmedInput] ?: inMemoryUsers.values.find { it.phoneNumber == trimmedInput }
-                }
+                val user = db.userDao().getUserByPhone(trimmedPhone) ?: inMemoryUsers[trimmedPhone]
 
                 if (user != null && user.passwordHash == password) {
                     withContext(Dispatchers.Main) {
@@ -79,7 +73,7 @@ object UserManager {
                     false
                 }
             } catch (e: Exception) {
-                val user = inMemoryUsers[trimmedInput] ?: inMemoryUsers.values.find { it.phoneNumber == trimmedInput }
+                val user = inMemoryUsers[trimmedPhone]
                 if (user != null && user.passwordHash == password) {
                     withContext(Dispatchers.Main) {
                         currentUser = user
@@ -92,42 +86,39 @@ object UserManager {
         }
     }
 
-    suspend fun verifyPasswordResetCredentials(context: Context, username: String, phoneNumber: String): Boolean {
-        val trimmedUsername = username.trim()
+    suspend fun verifyPasswordResetCredentials(context: Context, phoneNumber: String): Boolean {
         val trimmedPhone = phoneNumber.trim()
-
-        if (trimmedUsername.isBlank() || trimmedPhone.isBlank()) return false
+        if (trimmedPhone.isBlank()) return false
 
         return withContext(Dispatchers.IO) {
             try {
                 val db = AppDatabase.getDatabase(context)
-                val user = db.userDao().getUserByUsernameAndPhone(trimmedUsername, trimmedPhone)
-                    ?: inMemoryUsers[trimmedUsername]?.takeIf { it.phoneNumber == trimmedPhone }
+                val user = db.userDao().getUserByPhone(trimmedPhone) ?: inMemoryUsers[trimmedPhone]
                 user != null
             } catch (e: Exception) {
-                val user = inMemoryUsers[trimmedUsername]
-                user != null && user.phoneNumber == trimmedPhone
+                val user = inMemoryUsers[trimmedPhone]
+                user != null
             }
         }
     }
 
-    suspend fun resetPassword(context: Context, username: String, newPassword: String): Boolean {
-        val trimmedUsername = username.trim()
-        if (trimmedUsername.isBlank() || newPassword.isBlank()) return false
+    suspend fun resetPassword(context: Context, phoneNumber: String, newPassword: String): Boolean {
+        val trimmedPhone = phoneNumber.trim()
+        if (trimmedPhone.isBlank() || newPassword.isBlank()) return false
 
         return withContext(Dispatchers.IO) {
             try {
                 val db = AppDatabase.getDatabase(context)
-                db.userDao().updatePassword(trimmedUsername, newPassword)
-                val existing = inMemoryUsers[trimmedUsername]
+                db.userDao().updatePassword(trimmedPhone, newPassword)
+                val existing = inMemoryUsers[trimmedPhone]
                 if (existing != null) {
-                    inMemoryUsers[trimmedUsername] = existing.copy(passwordHash = newPassword)
+                    inMemoryUsers[trimmedPhone] = existing.copy(passwordHash = newPassword)
                 }
                 true
             } catch (e: Exception) {
-                val existing = inMemoryUsers[trimmedUsername]
+                val existing = inMemoryUsers[trimmedPhone]
                 if (existing != null) {
-                    inMemoryUsers[trimmedUsername] = existing.copy(passwordHash = newPassword)
+                    inMemoryUsers[trimmedPhone] = existing.copy(passwordHash = newPassword)
                     true
                 } else {
                     false
