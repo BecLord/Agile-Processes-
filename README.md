@@ -34,6 +34,10 @@ This project aims to create a barrier between potential cybercriminals and the p
 
 ## Architecture
 
+![Scam Shield project overview](docs/project-overview.png)
+
+The overview shows the current component boundaries; the Android app, Python prototypes, and Firebase admin site are not all connected. See the [editable diagram source](docs/project-overview.md).
+
 ### Android app
 
 - `MainActivity` controls screen navigation and the bottom navigation bar.

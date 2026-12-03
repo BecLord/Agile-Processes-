@@ -11,11 +11,63 @@ This design describes how Scam Shield can build, test, and release changes using
 | Planning and review | GitHub Issues, Projects, and pull requests | Track work, review changes, and merge feature branches. |
 | Development | Android Studio and VS Code | Develop the Android app and Python workspace. |
 | Android build | Gradle Wrapper | Build and test using the Gradle configuration committed to the repository. |
-| Python environment | `venv`, pip, `python/requirements.txt` | Install the Python pipeline dependencies consistently. |
+| Python environment | `venv`, pip, `python/requirements-test.txt` | Install the Python pipeline and test dependencies consistently. |
 | Continuous integration | GitHub Actions | Run Python tests and Android build/tests on pushes and pull requests. |
 | Artifact distribution | GitHub Actions artifacts and Releases | Share CI APKs for review; publish approved release APKs. |
 | Website hosting | Firebase Hosting (optional) | Deploy the static admin website after a reviewed merge and approval. |
 | Dependency maintenance | GitHub Dependabot | Report dependency updates for review. |
+
+## Toolchain flow
+
+```mermaid
+flowchart TB
+    Dev["Developer"] --> IDE["Android Studio / VS Code"]
+    IDE --> Branch["Feature branch"]
+    Branch --> PR["Pull request to main"]
+    PR --> CI["GitHub Actions"]
+    CI --> Py["Python tests and coverage"]
+    CI --> Android["Android unit tests and build"]
+    Py --> Gate{"Required checks pass?"}
+    Android --> Gate
+    Gate -->|No| Fix["Fix changes and push"]
+    Fix --> Branch
+    Gate -->|Yes| Merge["Merge to main"]
+    Merge --> APK["Debug APK artifact"]
+    Merge -. "Optional future deployment" .-> Firebase["Firebase Hosting"]
+```
+
+[Download the toolchain flow as a PNG](toolchain.png).
+
+The Firebase deployment is a future option; it is not part of the current CI workflow.
+
+## CI/CD flow
+
+The CI portion below is implemented in GitHub Actions. Release signing, GitHub Releases, and Firebase Hosting are planned CD steps and are not automated yet.
+
+```mermaid
+flowchart TB
+    subgraph CI["Continuous Integration (automated)"]
+        Change["Pull request or push to main"] --> Actions["GitHub Actions"]
+        Actions --> Python["Python tests and branch coverage"]
+        Actions --> Android["Android unit tests and debug build"]
+        Python --> Checks{"All required jobs pass?"}
+        Android --> Checks
+        Checks -->|No| Fix["Fix changes and push again"]
+        Fix --> Change
+        Checks -->|Yes| Artifacts["Debug APK and HTML coverage report"]
+    end
+
+    subgraph CD["Continuous Delivery / Deployment (planned)"]
+        Approval["Approved release or tag"] --> Signing["Build and sign release APK"]
+        Signing --> Release["Publish GitHub Release"]
+        Approval --> WebDeploy["Optional admin-site deployment"]
+        WebDeploy --> Firebase["Firebase Hosting"]
+    end
+
+    Artifacts -. "Manual release approval" .-> Approval
+```
+
+[Download the CI/CD flow as a PNG](ci-cd.png).
 
 ## CI workflow
 
@@ -26,6 +78,35 @@ CI runs on pull requests and pushes to `main`, and can also be started manually.
 3. **Merge gate:** require the CI jobs to pass and a pull-request review before merging to `main`.
 
 Model training should initially remain a manual or separately triggered task: it is dataset-dependent and can be slower than the normal pull-request checks.
+
+### GitHub Actions workflow diagram
+
+This diagram follows the jobs and artifact steps in the current workflow:
+
+```mermaid
+flowchart TB
+    Trigger["Push to main, pull request to main, or manual run"] --> Workflow["GitHub Actions CI"]
+    Workflow --> PythonCheckout
+    Workflow --> AndroidCheckout
+
+    subgraph PythonJob["Python job (Ubuntu)"]
+        PythonCheckout["Check out repository"] --> PythonSetup["Set up Python 3.11"]
+        PythonSetup --> PythonInstall["Install Python test requirements"]
+        PythonInstall --> PythonTests["Run tests with branch coverage"]
+        PythonTests --> PythonReport["Add summary and generate HTML report"]
+        PythonReport --> PythonArtifact["Upload coverage report artifact"]
+    end
+
+    subgraph AndroidJob["Android job (Ubuntu)"]
+        AndroidCheckout["Check out repository"] --> JavaSetup["Set up JDK 25 and Gradle"]
+        JavaSetup --> AndroidSetup["Install Android SDK 34"]
+        AndroidSetup --> FirebaseConfig["Create test-only Google Services config"]
+        FirebaseConfig --> AndroidTests["Run unit tests and assemble debug APK"]
+        AndroidTests --> ApkArtifact["Upload debug APK artifact"]
+    end
+```
+
+[Download the GitHub workflow diagram as a PNG](github-workflow.png).
 
 ## Automated test cases
 
