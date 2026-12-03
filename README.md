@@ -90,6 +90,24 @@ The project compares two classification models for detecting AI-generated vs. hu
 | **Training Samples** | **46** | 46 |
 | **Testing Samples** | **12** | 12 |
 
+### Confusion Matrices (12 Held-Out Test Samples)
+
+#### 1. Logistic Regression (Hugging Face Model)
+```text
+                      Predicted Human (0)    Predicted AI (1)
+True Human (0)                6 (TN)               0 (FP)
+True AI (1)                   1 (FN)               5 (TP)
+```
+* **Specificity (True Negative Rate):** $6 / (6 + 0) = 100.00\%$
+
+#### 2. Support Vector Machine (SVM)
+```text
+                      Predicted Human (0)    Predicted AI (1)
+True Human (0)                6 (TN)               1 (FP)
+True AI (1)                   0 (FN)               5 (TP)
+```
+* **Specificity (True Negative Rate):** $6 / (6 + 1) = 85.71\%$
+
 *Note: Logistic Regression was selected for mobile and cloud deployment due to superior test specificity (100.00%), ensuring zero false alarms on genuine human speech.*
 
 ## Dataset

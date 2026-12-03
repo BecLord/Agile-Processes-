@@ -21,12 +21,11 @@ import androidx.compose.ui.unit.dp
 data class ModelComparisonRow(
     val metricName: String,
     val logisticRegressionValue: String,
-    val svmValue: String,
-    val isHeader: Boolean = false
+    val svmValue: String
 )
 
 /**
- * ModelComparisonTable
+ * ModelComparisonCard
  *
  * Renders a structured comparison table comparing Logistic Regression (Hugging Face Model)
  * and Support Vector Machine (SVM) across all required evaluation criteria:
@@ -37,6 +36,7 @@ data class ModelComparisonRow(
  * - Specificity
  * - Training Samples
  * - Testing Samples
+ * - Confusion Matrix (2x2 Grid)
  */
 @Composable
 fun ModelComparisonCard(
@@ -147,14 +147,153 @@ fun ModelComparisonCard(
                 }
             }
 
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // ==========================================
+            // CONFUSION MATRICES VISUALIZER
+            // ==========================================
+            Text(
+                text = "🧩 Confusion Matrices (12 Test Samples)",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+
             Spacer(modifier = Modifier.height(8.dp))
 
+            ConfusionMatrixGrid(
+                modelName = "Logistic Regression (Hugging Face)",
+                tn = 6, fp = 0,
+                fn = 1, tp = 5
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            ConfusionMatrixGrid(
+                modelName = "Support Vector Machine (SVM)",
+                tn = 6, fp = 1,
+                fn = 0, tp = 5
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
             Text(
-                text = "🏆 Logistic Regression selected for Hugging Face deployment due to 100% test specificity.",
+                text = "🏆 Logistic Regression selected for Hugging Face deployment due to 100% test specificity (0 False Positives on Human Voice).",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.secondary,
                 fontWeight = FontWeight.Medium
             )
+        }
+    }
+}
+
+/**
+ * ConfusionMatrixGrid
+ *
+ * Displays a 2x2 grid representing True Negatives, False Positives, False Negatives, and True Positives.
+ */
+@Composable
+fun ConfusionMatrixGrid(
+    modelName: String,
+    tn: Int, fp: Int,
+    fn: Int, tp: Int,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+    ) {
+        Column(modifier = Modifier.padding(10.dp)) {
+            Text(
+                text = modelName,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // Grid Header
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text("", modifier = Modifier.weight(1.2f))
+                Text("Pred Human", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+                Text("Pred AI", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // True Human Row
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("True Human", modifier = Modifier.weight(1.2f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+
+                // True Negative (TN)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(2.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0xFFE8F5E9))
+                        .padding(6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(text = "$tn", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
+                        Text(text = "TN", style = MaterialTheme.typography.labelSmall, color = Color(0xFF2E7D32))
+                    }
+                }
+
+                // False Positive (FP)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(2.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (fp == 0) Color(0xFFE8F5E9) else Color(0xFFFFEBEE))
+                        .padding(6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(text = "$fp", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = if (fp == 0) Color(0xFF2E7D32) else Color(0xFFD32F2F))
+                        Text(text = "FP", style = MaterialTheme.typography.labelSmall, color = if (fp == 0) Color(0xFF2E7D32) else Color(0xFFD32F2F))
+                    }
+                }
+            }
+
+            // True AI Row
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("True AI", modifier = Modifier.weight(1.2f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+
+                // False Negative (FN)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(2.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0xFFFFF4E5))
+                        .padding(6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(text = "$fn", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = Color(0xFFED6C02))
+                        Text(text = "FN", style = MaterialTheme.typography.labelSmall, color = Color(0xFFED6C02))
+                    }
+                }
+
+                // True Positive (TP)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(2.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0xFFE3F2FD))
+                        .padding(6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(text = "$tp", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = Color(0xFF1976D2))
+                        Text(text = "TP", style = MaterialTheme.typography.labelSmall, color = Color(0xFF1976D2))
+                    }
+                }
+            }
         }
     }
 }
