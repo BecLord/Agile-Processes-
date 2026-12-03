@@ -27,6 +27,7 @@ build/
 
 # Sensitive & Local Credentials
 local.properties
+app/google-services.json
 *.jks
 *.keystore
 *.pem
