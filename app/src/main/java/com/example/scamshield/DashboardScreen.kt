@@ -40,6 +40,8 @@ import com.example.scamshield.data.AppDatabase
 import com.example.scamshield.data.BlockedCall
 import com.example.scamshield.data.UserManager
 import com.example.scamshield.detection.HuggingFaceScamDetector
+import com.example.scamshield.ui.AudioWaveformVisualizer
+import com.example.scamshield.ui.ScamRiskMeter
 import kotlinx.coroutines.launch
 
 /**
@@ -332,7 +334,7 @@ fun DashboardScreen(
 
     // ==========================================
     // DIALOG 2: Scam Call Notification Alert Dialog (User Story 6)
-    // Displaying exact percentage: "80% likely to be a scam call"
+    // Displaying exact percentage: "80% likely to be a scam call" with ScamRiskMeter
     // ==========================================
     if (showNotificationAlert) {
         AlertDialog(
@@ -345,19 +347,9 @@ fun DashboardScreen(
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
-                    ) {
-                        Text(
-                            text = "🔴 $simulatedScamLikelihood",
-                            modifier = Modifier.padding(8.dp),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
+                    ScamRiskMeter(scamPercentage = simulatedPercentage)
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Model: Hugging Face (${HuggingFaceScamDetector.HUGGING_FACE_REPO})",
                         style = MaterialTheme.typography.bodySmall
@@ -396,7 +388,7 @@ fun DashboardScreen(
 
     // ==========================================
     // DIALOG 3: AI Voice Analysis Results Dialog (User Story 8)
-    // Displaying exact percentage: "80% likely to be a scam call"
+    // Displaying exact percentage and Audio Waveform Visualizer
     // ==========================================
     val analysisResult = analysisResultDialog
     if (analysisResult != null) {
@@ -406,19 +398,11 @@ fun DashboardScreen(
             text = {
                 Column {
                     Text("File: ${analysisResult.fileName}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-                    ) {
-                        Text(
-                            text = "📊 ${analysisResult.scamLikelihoodMessage}",
-                            modifier = Modifier.padding(10.dp),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
+                    ScamRiskMeter(scamPercentage = analysisResult.scamPercentage)
+                    Spacer(modifier = Modifier.height(10.dp))
+                    AudioWaveformVisualizer(fileName = analysisResult.fileName)
+                    Spacer(modifier = Modifier.height(10.dp))
                     Text("Classification: ${analysisResult.classification}", style = MaterialTheme.typography.bodyMedium)
                     Text("Hugging Face Model: ${analysisResult.huggingFaceModel}", style = MaterialTheme.typography.bodySmall)
                     Spacer(modifier = Modifier.height(6.dp))

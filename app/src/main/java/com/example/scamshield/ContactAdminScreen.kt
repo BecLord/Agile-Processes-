@@ -208,6 +208,18 @@ fun ScamCallLogScreen(
         .collectAsStateWithLifecycle(initialValue = emptyList())
 
     var selectedCall by remember { mutableStateOf<BlockedCall?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
+
+    val filteredCalls = remember(blockedCalls, searchQuery) {
+        if (searchQuery.isBlank()) {
+            blockedCalls
+        } else {
+            blockedCalls.filter { call ->
+                call.phoneNumber.contains(searchQuery, ignoreCase = true) ||
+                        call.classification.contains(searchQuery, ignoreCase = true)
+            }
+        }
+    }
 
     Column(
         modifier = modifier
@@ -221,13 +233,23 @@ fun ScamCallLogScreen(
             fontWeight = FontWeight.Bold
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        if (blockedCalls.isEmpty()) {
-            Text("No blocked scam calls recorded yet.")
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            label = { Text("Search by phone number or reason") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        if (filteredCalls.isEmpty()) {
+            Text("No blocked scam calls found.")
         } else {
             LazyColumn {
-                items(blockedCalls) { call ->
+                items(filteredCalls) { call ->
                     BlockedCallItem(
                         call = call,
                         onViewDetails = { selectedCall = call }
@@ -288,15 +310,16 @@ fun CallDetailsDialog(
     call: BlockedCall,
     onDismiss: () -> Unit
 ) {
+    val percent = (call.classificationConfidence * 100).toInt()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Call Details") },
         text = {
-            val percent = (call.classificationConfidence * 100).toInt()
-            val likelihoodMessage = "$percent% likely to be a scam call"
             Column {
                 Text("Phone Number: ${formatPhoneNumber(call.phoneNumber)}", fontWeight = FontWeight.Bold)
-                Text("Scam Likelihood: $likelihoodMessage", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.height(8.dp))
+                com.example.scamshield.ui.ScamRiskMeter(scamPercentage = percent)
+                Spacer(modifier = Modifier.height(8.dp))
                 Text("Date & Time: ${formatDateTime(call.timestampMillis)}")
                 Text("Classification: ${call.classification}")
                 Text("Hugging Face Model: Ibrahim2017/scam-shield-logistic-regression")
