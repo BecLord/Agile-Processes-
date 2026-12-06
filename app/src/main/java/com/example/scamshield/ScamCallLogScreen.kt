@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -12,7 +14,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scamshield.data.AppDatabase
 import com.example.scamshield.data.BlockedCall
 import com.example.scamshield.ui.ScamRiskMeter
@@ -25,7 +26,7 @@ import java.util.Locale
  * ScamCallLogScreen
  *
  * Dedicated screen for displaying blocked scam calls, call details, filter options,
- * and quick scam number registration.
+ * and management actions (delete, clear all, add blocked numbers).
  */
 @Composable
 fun ScamCallLogScreen(
@@ -87,7 +88,7 @@ fun ScamCallLogScreen(
                 .padding(16.dp)
         ) {
             Text(
-                text = "🚨 Past Scam Calls",
+                text = "🚨 Manage Blocked Calls",
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold
@@ -95,7 +96,7 @@ fun ScamCallLogScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Quick Stats Summary Row
+            // Quick Stats Summary Row & Clear All
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
@@ -104,7 +105,8 @@ fun ScamCallLogScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceAround
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(text = "${allCalls.size}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -118,6 +120,16 @@ fun ScamCallLogScreen(
                             color = MaterialTheme.colorScheme.error
                         )
                         Text(text = "High Risk Scams", style = MaterialTheme.typography.labelSmall)
+                    }
+                    if (allCalls.isNotEmpty()) {
+                        TextButton(onClick = {
+                            scope.launch {
+                                database.blockedCallDao().clearAllBlockedCalls()
+                                CallLogManager.clearAll()
+                            }
+                        }) {
+                            Text("Clear All", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -160,7 +172,7 @@ fun ScamCallLogScreen(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = "No past scam calls found.",
+                            text = "No blocked calls found.",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -201,16 +213,37 @@ fun ScamCallLogScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = call.phoneNumber,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = formatCallTime(call.timestampMillis),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = call.phoneNumber,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = call.classification,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = formatCallTime(call.timestampMillis),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        IconButton(onClick = {
+                                            scope.launch {
+                                                database.blockedCallDao().deleteBlockedCall(call.id)
+                                                CallLogManager.removeCall(call.phoneNumber)
+                                            }
+                                        }) {
+                                            Icon(
+                                                imageVector = Icons.Default.Delete,
+                                                contentDescription = "Delete Blocked Call",
+                                                tint = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    }
                                 }
 
                                 Spacer(modifier = Modifier.height(8.dp))
@@ -227,7 +260,7 @@ fun ScamCallLogScreen(
         FloatingActionButton(
             onClick = { showAddNumberDialog = true },
             containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = androidx.compose.ui.graphics.Color.White,
+            contentColor = Color.White,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(16.dp)
@@ -243,6 +276,13 @@ fun ScamCallLogScreen(
             onInspectDetails = { inspectCall ->
                 selectedCall = null
                 onNavigateToCallDetails(inspectCall)
+            },
+            onDelete = { deleteCall ->
+                selectedCall = null
+                scope.launch {
+                    database.blockedCallDao().deleteBlockedCall(deleteCall.id)
+                    CallLogManager.removeCall(deleteCall.phoneNumber)
+                }
             },
             onDismiss = { selectedCall = null }
         )
@@ -275,12 +315,13 @@ fun ScamCallLogScreen(
 fun CallLogDetailsModal(
     call: BlockedCall,
     onInspectDetails: (BlockedCall) -> Unit = {},
+    onDelete: (BlockedCall) -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val percent = (call.classificationConfidence * 100).toInt()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Past Scam Call Details") },
+        title = { Text("Blocked Call Details") },
         text = {
             Column {
                 Text("Phone Number: ${call.phoneNumber}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
@@ -293,11 +334,22 @@ fun CallLogDetailsModal(
             }
         },
         confirmButton = {
-            Button(onClick = {
-                onDismiss()
-                onInspectDetails(call)
-            }) {
-                Text("Inspect Waveform")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(
+                    onClick = {
+                        onDismiss()
+                        onDelete(call)
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Delete")
+                }
+                Button(onClick = {
+                    onDismiss()
+                    onInspectDetails(call)
+                }) {
+                    Text("Inspect Waveform")
+                }
             }
         },
         dismissButton = {

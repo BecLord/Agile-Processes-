@@ -538,6 +538,20 @@ data class AudioAnalysisResult(
 fun analyzeAudioFileConsumer(fileName: String, detector: HuggingFaceScamDetector): AudioAnalysisResult {
     val result = detector.analyzeUploadedAudio(fileName)
 
+    // Sync detection to Firebase Firestore "aiDetections" collection so the admin website displays it in real time
+    try {
+        val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+        val detectionMap = mapOf(
+            "dateDetected" to java.text.SimpleDateFormat("dd/MM/yyyy, HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date()),
+            "recordingName" to fileName,
+            "model" to HuggingFaceScamDetector.HUGGING_FACE_MODEL_NAME,
+            "result" to result.classification,
+            "confidence" to result.scamPercentage
+        )
+        firestore.collection("aiDetections").add(detectionMap)
+    } catch (ignored: Exception) {
+    }
+
     return AudioAnalysisResult(
         fileName = fileName,
         classification = result.classification,

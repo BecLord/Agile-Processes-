@@ -17,6 +17,9 @@ interface BlockedCallDao {
     @Query("SELECT * FROM blocked_calls WHERE id = :callId")
     suspend fun getBlockedCallById(callId: Long): BlockedCall?
 
+    @Query("DELETE FROM blocked_calls WHERE id = :id")
+    suspend fun deleteBlockedCall(id: Long)
+
     @Query("DELETE FROM blocked_calls")
     suspend fun clearAllBlockedCalls()
 }
