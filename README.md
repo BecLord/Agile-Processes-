@@ -1,8 +1,53 @@
 # Scam Shield
 
-Scam Shield is an Agile Processes group project (SD3, Group 2) that combines an Android application, an admin web prototype, and Python experiments for investigating scam-call screening and voice analysis.
+Scam Shield is an Agile Processes group project (SD3, Group 2) combining an Android application, an admin web prototype, and Python experiments exploring scam-call management and AI-generated voice detection.
 
-> **Prototype notice:** Scam Shield is a demonstration project. Predictions, text analysis, and call-screening features must not be treated as definitive evidence that a call is fraudulent or that a caller should be blocked.
+> **Prototype notice:** Scam Shield is a demonstration project. Predictions, text analysis, and call-screening features are experimental and must not be treated as definitive evidence that a call is fraudulent or that a voice is AI-generated.
+
+## Project goal
+
+For mobile phone users concerned about scam or AI-generated phone calls, Scam Shield is a mobile call-protection application that helps identify potentially suspicious calls and manage unwanted numbers. Unlike standard call-blocking apps that rely mainly on user-reported numbers, the product combines call logging, scam-risk analysis, user-managed blocking, and experimental AI-voice detection as an additional layer of protection.
+
+## Project description
+
+Scam Shield helps users manage suspicious calls. The project also explores whether machine-learning models can distinguish genuine human speech from AI-generated speech. It uses a dataset of human and AI-generated voice recordings, extracts audio features, trains and compares Logistic Regression and Support Vector Machine (SVM) models, and presents experimental detection results through a mobile application.
+
+## Stakeholders and team roles
+
+The three team members rotated the Scrum Master role each sprint. Rebecca was Product Owner throughout the project, and all three members contributed as developers.
+
+| Role | Team member(s) |
+| --- | --- |
+| Product Owner | Rebecca |
+| Scrum Master — Sprint 1 | Cassandra |
+| Scrum Master — Sprint 2 | Ibrahim |
+| Scrum Master — Sprint 3 | Rebecca |
+| Developers | Cassandra, Ibrahim, and Rebecca |
+
+## Scope and system overview
+
+The project aims to collect and prepare a dataset of genuine human and AI-generated speech, extract audio features, build and compare two machine-learning models, and classify a recording as human or AI-generated. A selected model is available through a locally tested Flask API. End-to-end mobile and admin integration should be validated separately; a calibrated confidence score and complete Android/admin integration are not evidenced as achieved.
+
+### Scope achieved
+
+- 58 audio samples (30 human and 28 AI-generated).
+- Logistic Regression and SVM model experiments.
+- Saved models and a public model repository.
+- Local testing of the Flask API.
+
+### Also in scope
+
+- A mobile interface for registration, login, password reset, scam-call logs, notifications, blocking, and audio analysis.
+- An admin interface for detection statistics and user messages.
+- A Python pipeline for audio preparation, feature extraction, and model training.
+- Automated testing and continuous integration with GitHub Actions.
+- A prototype admin website using Firebase Authentication and Cloud Firestore.
+
+### Assumptions and constraints
+
+- Background research draws on *Scam Calls Detection Using Machine Learning Approaches*, which discusses limitations in existing models' analysis of call content.
+- Real scam-call data is limited and subject to privacy and consent requirements, so the project uses public datasets.
+- The dataset is small, limiting how confidently model results can be generalized.
 
 ## Features
 
@@ -136,7 +181,7 @@ The emulator can reach a prediction API on the development computer at:
 http://10.0.2.2:8080
 ```
 
-For a physical device, set `PREDICTION_API_URL` in `app/src/main/java/com/example/scamshield/detection/HuggingFaceScamDetector.kt` to the computer's LAN IP address. Ensure the computer and phone are on the same network and can access port `8080`.
+For a physical device, set `PREDICTION_API_URL` in `app/src/main/java/com/example/scamshield/detection/HuggingFaceScamDetector.kt` to the computer's LAN IP address. Ensure the computer and phone are on the same network and that the firewall allows the connection.
 
 > `google-services.json` is not committed to this public repository. Configure your own Firebase project and add the private file at `app/google-services.json` before building features that require Firebase.
 
