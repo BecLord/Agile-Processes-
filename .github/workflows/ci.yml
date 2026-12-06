@@ -2,8 +2,6 @@ name: CI
 
 on:
   push:
-    branches:
-      - main
   pull_request:
     branches:
       - main
@@ -34,7 +32,7 @@ jobs:
       - name: Run Python tests with branch coverage
         run: >
           python -m coverage run --branch
-          --source=scam_text_analyzer,scam_text_pipeline,features.feature_extraction
+          --source=scam_text_analyzer,scam_text_pipeline,features.feature_extraction,prediction_api
           -m unittest discover -s tests -t .
         working-directory: python
 
@@ -48,10 +46,15 @@ jobs:
 
       - name: Upload Python coverage report
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: python-coverage-html
           path: python/coverage_html/
-          if-no-files-found: error
+          if-no-files-found: ignore
+
+      - name: Enforce minimum Python coverage
+        run: python -m coverage report --fail-under=80
+        working-directory: python
 
   android-build-and-tests:
     name: Android build and unit tests
@@ -64,7 +67,7 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "25"
+          java-version: "17"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
