@@ -1,97 +1,218 @@
 # Scam Shield
 
-Scam Shield is a prototype Android app and admin website with a Python audio-classification API and separate speech-analysis experiments.
+Scam Shield is an Agile Processes group project (SD3, Group 2) that combines an Android application, an admin web prototype, and Python experiments for investigating scam-call screening and voice analysis.
 
-## What works
+> **Prototype notice:** Scam Shield is a demonstration project. Predictions, text analysis, and call-screening features must not be treated as definitive evidence that a call is fraudulent or that a caller should be blocked.
 
-- The Android app can upload a selected WAV recording to the Python `/predict` API and display its model result.
-- The admin website uses Firebase Authentication and Cloud Firestore for users, reports, messages, and detection history. Its detection page can also submit WAV files to the Python API.
-- Python scripts include audio feature extraction/model training and a separate transcription text-risk prototype.
+## Features
 
-Audio upload analysis is not the same as live call screening. The Android call-screening service does not send call audio to the Python model, and this prototype should not be relied on to identify or block real scam calls.
+- **Android app** — Kotlin/Jetpack Compose interface for account flows, incoming-call information, reports, chat, and audio recording features.
+- **Scam report management** — Web pages for viewing reports, users, inbox messages, and detection history.
+- **Admin dashboard** — Firebase Authentication and Cloud Firestore-based prototype for the admin interface.
+- **Audio classification API** — Flask endpoint that uploads a WAV file and uses a Hugging Face-hosted logistic regression model.
+- **Speech and text experiments** — Python tools for transcription, speech analysis, feature extraction, text-risk detection, and model training experiments.
+- **Continuous integration** — GitHub Actions jobs for Python tests and Android unit/build checks.
 
-## Run the audio prediction API
+## Repository structure
 
-Requirements: Python 3.9 or newer and network access to download the model from Hugging Face when the API starts.
+```text
+app/                        Android application
+ScamShieldAdmin/            Static admin website and prediction API files
+python/                     Training, preprocessing, feature, test, and text-analysis tools
+scam_detector.py            Root-level Python launch script
+live_microphone.py          Microphone transcription demo
+.github/workflows/ci.yml    Python and Android CI configuration
+```
 
-From the repository root, create and activate a virtual environment and install dependencies:
+## System overview
 
-**Windows**
+The repository contains several related but independently runnable prototypes:
+
+1. The Android app provides the mobile experience and can upload selected WAV recordings to the Python prediction API.
+2. The admin website provides login, dashboard, reports, users, inbox, and detection pages using browser JavaScript and Firebase.
+3. The Flask API accepts WAV uploads and returns a model prediction plus an approximate scam-likelihood percentage.
+4. The `python/` workspace contains an experimental machine-learning pipeline for scam-text analysis and related audio/text processing.
+
+## Important limitations
+
+- Uploaded-audio prediction is an audio classification experiment, not reliable real-time call screening.
+- The Android call-screening service does not stream live call audio to the prediction model in this prototype.
+- The Hugging Face model and Firebase project require network access and appropriate configuration.
+- The web API is unauthenticated and is intended only for local development; do not expose it publicly without authentication, validation, rate limiting, HTTPS, and privacy controls.
+- Model accuracy, test coverage, and end-to-end behaviour may vary because this is a group project prototype.
+
+## Run the prediction API
+
+### Requirements
+
+- Python 3.9 or newer
+- Network access to download the model from Hugging Face
+- A virtual environment
+
+From the repository root:
+
+### Windows (PowerShell)
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r python\requirements.txt
+python -m pip install -r python/requirements.txt
 python -m pip install Flask flask-cors huggingface-hub joblib
+python ScamShieldAdmin/python/prediction_api.py
 ```
 
-**macOS/Linux**
+### macOS/Linux
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r python/requirements.txt
 python -m pip install Flask flask-cors huggingface-hub joblib
-```
-
-Start the API:
-
-```bash
 python ScamShieldAdmin/python/prediction_api.py
 ```
 
-The API listens on port `8080`. `GET /health` checks availability; `POST /predict` accepts a WAV upload as multipart form field `file`.
+The API listens on `http://localhost:8080`.
 
-The Android app's default API address, `http://10.0.2.2:8080`, is for the standard Android emulator to reach an API running on the development computer. For a physical device, change `PREDICTION_API_URL` in `app/src/main/java/com/example/scamshield/detection/HuggingFaceScamDetector.kt` to the computer's LAN IP and ensure the phone and computer can reach each other on port 8080.
+- `GET /health` — checks whether the model loaded successfully
+- `POST /predict` — accepts a WAV file in the `file` form field
 
-The admin website uses `http://127.0.0.1:8080/predict`, so run it on the same computer as the API for local testing. These HTTP settings are for development only; do not expose this unauthenticated API to the public internet.
+Example request:
+
+```bash
+curl -F "file=@recording.wav" http://localhost:8080/predict
+```
 
 ## Run the admin website
 
-Serve the repository over HTTP:
+Serve the repository locally:
 
 ```bash
 python -m http.server 5500
 ```
 
-Open `http://localhost:5500/ScamShieldAdmin/login.html`. Configure the Firebase web app settings in `ScamShieldAdmin/firebase.js`, enable Email/Password Authentication, and configure Firestore rules and collections for the app's data.
-
-For Android builds, provide your private `google-services.json` at `app/google-services.json` locally; it is intentionally not committed to this public repository.
-
-## Android app
-
-Open the repository in Android Studio and run the `app` configuration. The project uses Kotlin, Jetpack Compose, Room, and Firebase. To build from a command prompt with the Android SDK configured:
+Open:
 
 ```text
+http://localhost:5500/ScamShieldAdmin/login.html
+```
+
+To enable the full admin experience:
+
+1. Create a Firebase web app project.
+2. Enable Email/Password authentication.
+3. Create the required Firestore collections.
+4. Update `ScamShieldAdmin/firebase.js` with the project configuration.
+5. Run the website over HTTP or HTTPS and keep credentials/rules private.
+
+The website currently uses `http://127.0.0.1:8080/predict` for local audio-detection requests, so the prediction API should be running on the same computer.
+
+## Run the Android app
+
+### Android Studio
+
+1. Install Android Studio with JDK 17 and Android SDK 34.
+2. Open the repository root.
+3. Wait for Gradle to finish syncing.
+4. Select an emulator or connected device.
+5. Run the `app` configuration.
+
+### Command line
+
+Windows:
+
+```powershell
 gradlew.bat assembleDebug
 ```
 
+macOS/Linux:
+
+```bash
+./gradlew assembleDebug
+```
+
+The emulator can reach a prediction API on the development computer at:
+
+```text
+http://10.0.2.2:8080
+```
+
+For a physical device, set `PREDICTION_API_URL` in `app/src/main/java/com/example/scamshield/detection/HuggingFaceScamDetector.kt` to the computer's LAN IP address. Ensure the computer and phone are on the same network and can access port `8080`.
+
+> `google-services.json` is not committed to this public repository. Configure your own Firebase project and add the private file at `app/google-services.json` before building features that require Firebase.
+
 ## Python experiments
 
-The training/preprocessing pipeline is separate from the running prediction API. Run it from the repository root with:
+The text-processing and machine-learning scripts are separate from the running prediction API.
+
+Install dependencies:
+
+```bash
+python -m pip install -r python/requirements.txt
+```
+
+Run the processing pipeline:
 
 ```bash
 python python/run_pipeline.py
 ```
 
-Run the Python tests from the `python` directory. Install the test dependencies first:
+Useful entry points include:
 
-```text
-python -m pip install -r requirements-test.txt
-python -m coverage run --branch --source=scam_text_analyzer,scam_text_pipeline,features.feature_extraction,prediction_api -m unittest discover -s tests -t .
+- `python/scam_text_pipeline.py` — text preprocessing and pipeline orchestration
+- `python/scam_text_analyzer.py` — scam-text analysis utility
+- `python/detect_scam_text.py` — text risk detection
+- `python/speech_to_text.py` — transcription utility
+- `live_microphone.py` — live microphone transcription demo
+
+## Tests
+
+Install test dependencies:
+
+```bash
+python -m pip install -r python/requirements-test.txt
+```
+
+Run the Python tests:
+
+```bash
+python -m coverage run --branch --source=scam_text_analyzer,scam_text_pipeline,features.feature_extraction,prediction_api -m unittest discover -s python/tests -t .
 python -m coverage report
 ```
 
-`live_microphone.py` is a separate transcription demo and is not part of the Android audio upload flow.
+Run Android unit tests:
 
-## Continuous integration
+```bash
+./gradlew test
+```
 
-GitHub Actions is configured in `.github/workflows/ci.yml`. It runs on every branch push, pull requests targeting `main`, and manual dispatches. Its Python and Android jobs run independently:
+Build the Android debug APK:
 
-- **Python:** Uses Python 3.11 to run 19 unit and integration tests with statement and branch coverage. It publishes a coverage summary and HTML report and fails if measured coverage is below 80%.
-- **Android:** Uses JDK 17 and Android SDK 34 to run 4 JVM unit tests and build the debug APK. It generates a temporary test-only Google Services config; the private Firebase config is not needed for CI.
-- **Artifacts:** The workflow uploads the Python HTML coverage report and debug APK.
+```bash
+./gradlew assembleDebug
+```
 
-The latest local Python test run measured 96% combined statement/branch coverage across the selected Python modules. This is not whole-application coverage; Android coverage and emulator/browser end-to-end tests are not currently collected. CI does not measure model accuracy, response time, memory use, or memory leaks.
+## CI
 
-The workflow runs checks but does not automatically require them for merging. Configure `main` branch protection to require the “Python tests” and “Android build and unit tests” checks.
+GitHub Actions runs checks on pushes, pull requests targeting `main`, and manual dispatches:
+
+- Python tests under Python 3.11
+- Statement/branch coverage reporting
+- Android unit tests with JDK 17
+- Android debug APK builds with Android SDK 34
+
+CI generates a temporary `google-services.json` placeholder for builds; the file is not required for the no-Firebase Android build job.
+
+## Privacy and safety
+
+Avoid uploading real call recordings or personal scam reports to public services unless users have given informed consent. When adapting this prototype:
+
+- Store the minimum necessary data.
+- Use least-privilege Firebase rules.
+- Authenticate and protect API endpoints.
+- Add consent and deletion controls.
+- Clearly disclose model limitations and expected data handling.
+- Obtain appropriate approval before analysing real communications.
+
+## License
+
+No license is currently specified for this repository. If you intend to reuse or distribute the project, obtain permission from the project authors or add an appropriate open-source license.
