@@ -5,7 +5,8 @@ import {
     collection,
     getDocs,
     doc,
-    updateDoc
+    updateDoc,
+    arrayUnion
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 let selectedMessage = null;
@@ -21,21 +22,26 @@ async function loadMessages() {
         messagesSnapshot.forEach(function(messageDoc) {
             const message = messageDoc.data();
 
-            messagesList.innerHTML += `
-                <div class="message">
-                    <h4>${message.userName || "Unknown User"}</h4>
-                    <p>${message.message || ""}</p>
-                    <button class="viewMessage" data-id="${messageDoc.id}">
-                        View Message
-                    </button>
-                </div>
-            `;
-        });
+            const messageDiv = document.createElement("div");
+            messageDiv.className = "message";
 
-        document.querySelectorAll(".viewMessage").forEach(function(button) {
+            const heading = document.createElement("h4");
+            heading.innerText = message.userName || "Unknown User";
+
+            const paragraph = document.createElement("p");
+            paragraph.innerText = message.message || "";
+
+            const button = document.createElement("button");
+            button.innerText = "View Conversation";
             button.addEventListener("click", function() {
-                openMessage(button.dataset.id, messagesSnapshot);
+                openMessage(messageDoc.id);
             });
+
+            messageDiv.appendChild(heading);
+            messageDiv.appendChild(paragraph);
+            messageDiv.appendChild(button);
+
+            messagesList.appendChild(messageDiv);
         });
 
         if (messagesSnapshot.empty) {
@@ -49,24 +55,64 @@ async function loadMessages() {
     }
 }
 
-// open a message
-function openMessage(id, messagesSnapshot) {
+// open selected conversation
+async function openMessage(id) {
     selectedMessage = id;
 
-    const messageDoc = messagesSnapshot.docs.find(function(item) {
-        return item.id === id;
-    });
+    try {
+        const messagesSnapshot = await getDocs(collection(db, "messages"));
 
-    const message = messageDoc.data();
+        const messageDoc = messagesSnapshot.docs.find(function(item) {
+            return item.id === id;
+        });
 
-    document.getElementById("conversation").style.display = "block";
-    document.getElementById("userMessage").innerText = message.message || "";
-    document.getElementById("savedReply").innerText = message.reply || "No reply yet.";
-    document.getElementById("reply").value = "";
-    document.getElementById("replyMessage").innerText = "";
+        if (!messageDoc) {
+            alert("Message not found.");
+            return;
+        }
+
+        const message = messageDoc.data();
+
+        document.getElementById("conversation").style.display = "block";
+
+        document.getElementById("userMessage").innerText =
+            message.message || "";
+
+        document.getElementById("reply").value = "";
+        document.getElementById("replyMessage").innerText = "";
+
+        displayReplies(message.replies || []);
+
+    } catch (error) {
+        console.error("Error opening conversation:", error);
+    }
 }
 
-// save admin reply
+// display all admin replies
+function displayReplies(replies) {
+    const savedReply = document.getElementById("savedReply");
+
+    savedReply.innerHTML = "";
+
+    if (!replies || replies.length === 0) {
+        savedReply.innerText = "No replies yet.";
+        return;
+    }
+
+    replies.forEach(function(reply) {
+        const paragraph = document.createElement("p");
+
+        if (typeof reply === "string") {
+            paragraph.innerText = reply;
+        } else {
+            paragraph.innerText = reply.message || "Reply unavailable.";
+        }
+
+        savedReply.appendChild(paragraph);
+    });
+}
+
+// send a new admin reply
 async function sendReply() {
     const reply = document.getElementById("reply").value.trim();
 
@@ -76,19 +122,29 @@ async function sendReply() {
     }
 
     if (!selectedMessage) {
-        alert("Please select a message first.");
+        alert("Please select a conversation first.");
         return;
     }
 
     try {
         await updateDoc(doc(db, "messages", selectedMessage), {
-            reply: reply,
+            replies: arrayUnion({
+                message: reply,
+                date: new Date().toISOString()
+            }),
             status: "Replied"
         });
 
-        document.getElementById("savedReply").innerText = reply;
         document.getElementById("reply").value = "";
-        document.getElementById("replyMessage").innerText = "Reply saved successfully!";
+
+        document.getElementById("replyMessage").innerText =
+            "Reply sent successfully!";
+
+        // reload conversation to display saved replies
+        await openMessage(selectedMessage);
+
+        document.getElementById("replyMessage").innerText =
+            "Reply sent successfully!";
 
     } catch (error) {
         console.error("Error saving reply:", error);
@@ -96,6 +152,8 @@ async function sendReply() {
     }
 }
 
+// send reply button
 document.getElementById("sendReply").addEventListener("click", sendReply);
 
+// load inbox when page opens
 loadMessages();
