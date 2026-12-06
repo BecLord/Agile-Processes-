@@ -212,7 +212,3 @@ Avoid uploading real call recordings or personal scam reports to public services
 - Add consent and deletion controls.
 - Clearly disclose model limitations and expected data handling.
 - Obtain appropriate approval before analysing real communications.
-
-## License
-
-No license is currently specified for this repository. If you intend to reuse or distribute the project, obtain permission from the project authors or add an appropriate open-source license.
