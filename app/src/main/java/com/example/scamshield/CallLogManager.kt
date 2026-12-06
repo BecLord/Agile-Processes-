@@ -29,4 +29,12 @@ object CallLogManager {
         val currentTime = SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault()).format(Date())
         scamCalls.add(0, ScamCallItem(phoneNumber, currentTime, reason))
     }
+
+    fun removeCall(phoneNumber: String) {
+        scamCalls.removeAll { it.phoneNumber == phoneNumber }
+    }
+
+    fun clearAll() {
+        scamCalls.clear()
+    }
 }
