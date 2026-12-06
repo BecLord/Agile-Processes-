@@ -34,8 +34,8 @@ body {
 }
 
 .logo img {
-    width: 45px;
-    height: 45px;
+    width: 200px;
+    height: 200px;
     object-fit: contain;
 }
 
